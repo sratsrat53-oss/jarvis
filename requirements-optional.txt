@@ -1,0 +1,37 @@
+# Необязательные зависимости. Ставятся поверх ядра:
+#   python -m pip install -r requirements-optional.txt
+# Без них ассистент запускается, но часть возможностей отключается.
+
+# --- Голос: синтез и распознавание ---
+pyttsx3
+SpeechRecognition
+standard-aifc; python_version >= "3.13"
+edge-tts>=6.1.0
+
+# --- Локальный голос (полный офлайн) ---
+vosk
+sounddevice
+faster-whisper
+piper-tts
+onnxruntime
+
+# --- Хоткеи и трей ---
+keyboard
+pystray
+Pillow
+
+# --- Управление ПК: громкость, клавиатура, мышь ---
+pyautogui
+pycaw
+comtypes
+
+# --- Браузер и парсинг (сценарии computer-use) ---
+playwright
+beautifulsoup4
+
+# --- Telegram: мост и диспетчер сообщений ---
+telethon
+python-telegram-bot
+
+# --- Разработка и тесты ---
+pytest

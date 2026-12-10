@@ -1,0 +1,7 @@
+# Ядро. Без этого Jarvis.py не запускается:
+#   python -m pip install -r requirements.txt
+openai>=1.50.0
+
+# Инструменты, которые работают сразу (есть fallback, но с ними лучше)
+duckduckgo-search
+pyperclip

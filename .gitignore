@@ -1,0 +1,37 @@
+# Секреты и настройки
+jarvis_config.json
+memory.json
+*.log
+
+# Секреты мессенджеров и локальные модели
+*.session
+*.session-journal
+api_id
+api_hash
+models/
+memory.db
+
+# Базы и история
+workspace/
+games/
+
+# Мусор Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Сборка
+build/
+dist/
+*.spec
+
+# Логи отладки и служебные файлы агента
+error.txt
+.qwen/
+
+# Системный мусор
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
