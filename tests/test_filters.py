@@ -87,6 +87,6 @@ def test_allowed_commands_whitelist():
 
 
 def test_execute_powershell_rejects_before_running():
-    assert "заблокирована" in Jarvis.execute_powershell("Remove-Item C:\\Temp -Recurse")
-    assert "переводы строк" in Jarvis.execute_powershell("echo 1\necho 2")
-    assert Jarvis.execute_powershell("   ") == "Пустая команда."
+    assert "blocked" in Jarvis.execute_powershell("Remove-Item C:\\Temp -Recurse")
+    assert "invalid newlines" in Jarvis.execute_powershell("echo 1\necho 2")
+    assert Jarvis.execute_powershell("   ") == "Empty command."

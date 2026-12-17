@@ -85,12 +85,12 @@ VOSK_MODELS = {
     "en": {
         "name": "vosk-model-small-en-us-0.15",
         "url": "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip",
-        "size": "40 МБ",
+        "size": "40 MB",
     },
     "ru": {
         "name": "vosk-model-small-ru-0.22",
         "url": "https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip",
-        "size": "45 МБ",
+        "size": "45 MB",
     },
 }
 _VOSK = VOSK_MODELS.get(JARVIS_LANG, VOSK_MODELS["en"])
@@ -160,7 +160,7 @@ def _confirm(confirm: Optional[Callable[[str], bool]], question: str) -> bool:
 def _download(url: str, dest: Path, label: str, timeout: int = 60) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_name(dest.name + ".part")
-    logging.info(f"Скачиваю {label}: {url}")
+    logging.info(f"Downloading {label}: {url}")
     req = urllib.request.Request(url, headers={"User-Agent": "Jarvis/alpha"})
 
     with urllib.request.urlopen(req, timeout=timeout) as resp, open(tmp, "wb") as f:
@@ -186,7 +186,7 @@ def _download(url: str, dest: Path, label: str, timeout: int = 60) -> None:
 
 def _hf_download(repo: str, filename: str, dest: Path, label: str) -> None:
     if not HAS_HF:
-        raise RuntimeError("huggingface_hub не установлен")
+        raise RuntimeError("huggingface_hub is not installed")
 
     dest.parent.mkdir(parents=True, exist_ok=True)
     last_error = None
@@ -205,10 +205,10 @@ def _hf_download(repo: str, filename: str, dest: Path, label: str) -> None:
             return
         except Exception as e:
             last_error = e
-            logging.info(f"  {label}: попытка {attempt + 1} не удалась: {e}")
+            logging.info(f"  {label}: attempt {attempt + 1} failed: {e}")
             time.sleep(2)
 
-    raise RuntimeError(f"не удалось скачать {label}: {last_error}")
+    raise RuntimeError(f"failed to download {label}: {last_error}")
 
 
 def vosk_model_path() -> Optional[Path]:
@@ -229,7 +229,7 @@ def ensure_vosk_model(confirm=None) -> Optional[Path]:
         return path
 
     if not HAS_VOSK:
-        logging.info("Vosk не установлен: python -m pip install vosk")
+        logging.info("Vosk is not installed: python -m pip install vosk")
         return None
 
     if not _confirm(confirm, t("dl_vosk").format(name=VOSK_NAME, size=VOSK_SIZE)):
@@ -246,7 +246,7 @@ def ensure_vosk_model(confirm=None) -> Optional[Path]:
         zip_path.unlink(missing_ok=True)
         return vosk_model_path()
     except Exception as e:
-        logging.info(f"Официальный сервер Vosk недоступен ({e}), пробую зеркало HuggingFace.")
+        logging.info(f"Official Vosk server unavailable ({e}), trying the HuggingFace mirror.")
         zip_path.unlink(missing_ok=True)
 
     if not HAS_HF:
@@ -259,7 +259,7 @@ def ensure_vosk_model(confirm=None) -> Optional[Path]:
 
         return vosk_model_path()
     except Exception as e:
-        logging.info(f"Не удалось скачать модель Vosk с зеркала: {e}")
+        logging.info(f"Failed to download the Vosk model from the mirror: {e}")
         return None
 
 
@@ -283,7 +283,7 @@ def get_vosk_model(path: Optional[Path] = None):
             _vosk_model = VoskModel(str(path))
             return _vosk_model
         except Exception as e:
-            logging.info(f"Не удалось загрузить модель Vosk: {e}")
+            logging.info(f"Failed to load the Vosk model: {e}")
             return None
 
 
@@ -296,7 +296,7 @@ def ensure_whisper_model(confirm=None) -> bool:
         return True
 
     if not HAS_WHISPER:
-        logging.info("faster-whisper не установлен: python -m pip install faster-whisper")
+        logging.info("faster-whisper is not installed: python -m pip install faster-whisper")
         return False
 
     if not _confirm(confirm, t("dl_whisper")):
@@ -311,7 +311,7 @@ def ensure_whisper_model(confirm=None) -> bool:
             WhisperModel("small", device="cpu", compute_type="int8",
                          download_root=str(WHISPER_DIR))
     except Exception as e:
-        logging.info(f"Не удалось скачать faster-whisper: {e}")
+        logging.info(f"Failed to download faster-whisper: {e}")
         return False
 
     return whisper_ready()
@@ -321,7 +321,7 @@ def get_whisper_model(confirm=None):
     global _whisper_model
 
     if not HAS_WHISPER:
-        logging.info("faster-whisper не установлен: python -m pip install faster-whisper")
+        logging.info("faster-whisper is not installed: python -m pip install faster-whisper")
         return None
 
     if not ensure_whisper_model(confirm):
@@ -332,7 +332,7 @@ def get_whisper_model(confirm=None):
             return _whisper_model
 
         try:
-            logging.info("Загружаю faster-whisper small int8...")
+            logging.info("Loading faster-whisper small int8...")
 
             if (WHISPER_DIR / "model.bin").exists():
                 _whisper_model = WhisperModel(
@@ -345,7 +345,7 @@ def get_whisper_model(confirm=None):
 
             return _whisper_model
         except Exception as e:
-            logging.info(f"Не удалось загрузить faster-whisper: {e}")
+            logging.info(f"Failed to load faster-whisper: {e}")
             return None
 
 
@@ -367,13 +367,13 @@ def ensure_piper_voice(name: Optional[str] = None, confirm=None) -> Optional[Pat
         return path
 
     if not HAS_PIPER:
-        logging.info("piper-tts не установлен: python -m pip install piper-tts")
+        logging.info("piper-tts is not installed: python -m pip install piper-tts")
         return None
 
     sub = PIPER_VOICES.get(name)
 
     if sub is None:
-        logging.info(f"Неизвестный голос Piper: {name}")
+        logging.info(f"Unknown Piper voice: {name}")
         return None
 
     if not _confirm(confirm, t("dl_piper").format(name=name)):
@@ -391,7 +391,7 @@ def ensure_piper_voice(name: Optional[str] = None, confirm=None) -> Optional[Pat
 
         return piper_voice_path(name)
     except Exception as e:
-        logging.info(f"Не удалось скачать голос Piper {name}: {e}")
+        logging.info(f"Failed to download Piper voice {name}: {e}")
         return None
 
 
@@ -405,7 +405,7 @@ def _get_piper_voice(name: str):
         path = piper_voice_path(name)
 
         if path is None:
-            raise RuntimeError(f"голос Piper {name} не скачан")
+            raise RuntimeError(f"Piper voice {name} is not downloaded")
 
         kwargs = {}
 
@@ -530,7 +530,7 @@ class StreamingTTS:
                 if not self._stop_evt.is_set():
                     self._audio_q.put((pcm, rate))
             except Exception as e:
-                logging.info(f"[TTS синтез: {e}]")
+                logging.info(f"[TTS synth: {e}]")
             finally:
                 self._text_q.task_done()
 
@@ -555,7 +555,7 @@ class StreamingTTS:
                 if self._barged.is_set():
                     _drain(self._audio_q)
             except Exception as e:
-                logging.info(f"[TTS воспроизведение: {e}]")
+                logging.info(f"[TTS playback: {e}]")
             finally:
                 self._audio_q.task_done()
 
@@ -630,7 +630,7 @@ def stop_speaking() -> None:
 
 def check_microphone() -> None:
     if not HAS_SD:
-        raise RuntimeError("sounddevice не установлен")
+        raise RuntimeError("sounddevice is not installed")
 
     with sd.RawInputStream(samplerate=SAMPLE_RATE, blocksize=BLOCK_FRAMES,
                            dtype="int16", channels=1):
@@ -649,7 +649,7 @@ def _rms(data) -> float:
 
 def _record_utterance(timeout=10.0, phrase_limit=15.0, silence=0.8) -> bytes:
     if not HAS_SD:
-        raise RuntimeError("sounddevice не установлен")
+        raise RuntimeError("sounddevice is not installed")
 
     from collections import deque
 
@@ -722,7 +722,7 @@ def _whisper_transcribe(pcm: bytes, model) -> str:
     try:
         _write_wav(path, pcm)
         segments, _ = model.transcribe(
-            path, language="ru", beam_size=1, vad_filter=True,
+            path, language=JARVIS_LANG, beam_size=1, vad_filter=True,
             condition_on_previous_text=False, without_timestamps=True,
         )
         return " ".join(s.text.strip() for s in segments).strip()
@@ -753,7 +753,7 @@ def listen_command(prefer="auto", timeout=10.0, phrase_limit=15.0):
     try:
         pcm = _record_utterance(timeout=timeout, phrase_limit=phrase_limit)
     except Exception as e:
-        logging.info(f"[микрофон: {e}]")
+        logging.info(f"[microphone: {e}]")
         return None
 
     if not pcm:
@@ -763,12 +763,12 @@ def listen_command(prefer="auto", timeout=10.0, phrase_limit=15.0):
         try:
             return _whisper_transcribe(pcm, whisper) or ""
         except Exception as e:
-            logging.info(f"[faster-whisper ошибка: {e}]")
+            logging.info(f"[faster-whisper error: {e}]")
 
     if vosk is not None:
         try:
             return _vosk_transcribe(pcm, vosk) or ""
         except Exception as e:
-            logging.info(f"[Vosk ошибка: {e}]")
+            logging.info(f"[Vosk error: {e}]")
 
     return ""

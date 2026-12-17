@@ -50,13 +50,13 @@ class WakeWordListener(threading.Thread):
 
     def run(self):
         if not self.available:
-            logging.info("Фоновое прослушивание недоступно: нет sounddevice или Vosk.")
+            logging.info("Background listening unavailable: no sounddevice or Vosk.")
             return
 
         model = local_voice.get_vosk_model()
 
         if model is None:
-            logging.info("Фоновое прослушивание недоступно: модель Vosk не найдена.")
+            logging.info("Background listening unavailable: Vosk model not found.")
             return
 
         rec = local_voice.KaldiRecognizer(model, local_voice.SAMPLE_RATE)
@@ -84,7 +84,7 @@ class WakeWordListener(threading.Thread):
                         if WAKE_PATTERN.search(partial.lower()):
                             self._armed = True
         except Exception as e:
-            logging.info(f"Фоновое прослушивание остановлено: {e}")
+            logging.info(f"Background listening stopped: {e}")
 
     def stop(self):
         self._stop_event.set()

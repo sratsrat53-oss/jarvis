@@ -61,7 +61,7 @@ except Exception:
 try:
     from openai import OpenAI
 except ImportError:
-    logging.info("Нужно установить: python -m pip install openai")
+    logging.info("Please install: python -m pip install openai")
     raise SystemExit(1)
 
 try:
@@ -135,7 +135,7 @@ except ImportError:
 # --- 0. Пути, константы и состояние ---
 
 
-VERSION = "alpha"
+VERSION = "v0.2.1"
 
 if getattr(sys, "frozen", False):
     BASE_DIR = Path(sys.executable).resolve().parent
@@ -272,39 +272,39 @@ class Provider:
 
 
 PROVIDERS = [
-    Provider("Ollama локально", "http://localhost:11434/v1", "",
+    Provider("Ollama (local)", "http://localhost:11434/v1", "",
              ["qwen2.5:3b", "llama3.1:8b", "mistral"], False,
-             "Бесплатно, локально. Запустите: ollama serve"),
-    Provider("LM Studio локально", "http://localhost:1234/v1", "",
+             "prov_note_ollama"),
+    Provider("LM Studio (local)", "http://localhost:1234/v1", "",
              ["local-model"], False,
-             "Бесплатно, локально. Включите локальный сервер в LM Studio."),
-    Provider("llama.cpp server локально", "http://localhost:8080/v1", "",
+             "prov_note_lmstudio"),
+    Provider("llama.cpp server (local)", "http://localhost:8080/v1", "",
              ["local-model"], False,
-             "Бесплатно, локально. Запустите сервер с флагом --api."),
+             "prov_note_llamacpp"),
     Provider("OpenRouter", "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY",
              ["openrouter/auto", "meta-llama/llama-3.1-8b-instruct:free",
               "qwen/qwen-2.5-7b-instruct:free", "deepseek/deepseek-chat"], True,
-             "Есть бесплатные модели с суффиксом :free и дешёвые платные."),
+             "prov_note_openrouter"),
     Provider("Groq", "https://api.groq.com/openai/v1", "GROQ_API_KEY",
              ["llama-3.1-8b-instant", "llama-3.3-70b-versatile"], True,
-             "Быстрый инференс, есть бесплатные лимиты."),
+             "prov_note_groq"),
     Provider("DeepSeek", "https://api.deepseek.com/v1", "DEEPSEEK_API_KEY",
              ["deepseek-chat", "deepseek-reasoner"], True,
-             "Обычно дешевле многих облачных моделей."),
+             "prov_note_deepseek"),
     Provider("Mistral AI", "https://api.mistral.ai/v1", "MISTRAL_API_KEY",
              ["mistral-small-latest", "open-mistral-nemo"], True,
-             "Недорогие модели, иногда бесплатные лимиты."),
+             "prov_note_mistral"),
     Provider("Together AI", "https://api.together.xyz/v1", "TOGETHER_API_KEY",
              ["meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo"], True,
-             "Хостинг открытых моделей."),
+             "prov_note_together"),
     Provider("Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai/",
              "GOOGLE_API_KEY", ["gemini-2.0-flash", "gemini-1.5-flash"], True,
-             "OpenAI-совместимый режим, есть бесплатные лимиты."),
+             "prov_note_gemini"),
     Provider("OpenAI", "https://api.openai.com/v1", "OPENAI_API_KEY",
              ["gpt-4o-mini", "gpt-4o"], True,
-             "Платный, но можно использовать только мини-модели."),
-    Provider("Свой OpenAI-совместимый адрес", None, "JARVIS_API_KEY", [], False,
-             "Например: http://127.0.0.1:1234/v1 или http://127.0.0.1:8080/v1"),
+             "prov_note_openai"),
+    Provider("Custom OpenAI-compatible endpoint", None, "JARVIS_API_KEY", [], False,
+             "prov_note_custom"),
 ]
 
 client = None
@@ -336,7 +336,7 @@ def ask_number(max_n: int, prompt: str) -> int:
             return int(s)
         if STDIN_EOF:
             return 1
-        warn(f"Введите число от 1 до {max_n}.")
+        warn(t("enter_number").format(n=max_n))
 
 
 def _config_candidates() -> list:
@@ -363,23 +363,23 @@ def save_config(cfg: dict) -> None:
     try:
         with open(CONFIG_PATH, "w", encoding="utf-8") as f:
             json.dump(cfg, f, ensure_ascii=False, indent=2)
-        logging.info(f"Настройки сохранены: {CONFIG_PATH}")
+        logging.info(f"Settings saved: {CONFIG_PATH}")
     except Exception as e:
-        logging.info(f"Не удалось сохранить настройки: {e}")
+        logging.info(f"Failed to save settings: {e}")
 
 
 def explain_error(e: Exception) -> str:
-    t = str(e).lower()
-    if "401" in t or "unauthorized" in t or "invalid api key" in t:
-        return "Ключ не принят (401). Проверьте API-ключ и адрес провайдера."
-    if "404" in t:
-        return "Не найдено (404). Проверьте имя модели и адрес API."
-    if "429" in t:
-        return "Лимит запросов или пустой баланс (429)."
-    if "connect" in t:
-        return "Нет соединения с сервером. Для Ollama запустите: ollama serve"
-    if "timeout" in t:
-        return "Превышено время ожидания ответа от сервера."
+    m = str(e).lower()
+    if "401" in m or "unauthorized" in m or "invalid api key" in m:
+        return t("err_401")
+    if "404" in m:
+        return t("err_404")
+    if "429" in m:
+        return t("err_429")
+    if "connect" in m:
+        return t("err_connect")
+    if "timeout" in m:
+        return t("err_timeout")
     return str(e)
 
 
@@ -424,7 +424,7 @@ def resolve_api_key(provider_name: Optional[str], saved_key: Optional[str] = Non
     if not STDIN_AVAILABLE:
         return ""
 
-    return getpass.getpass(f"API-ключ для {prov.name} (ввод скрыт): ").strip()
+    return getpass.getpass(t("api_key_prompt").format(name=prov.name)).strip()
 
 
 # --- 2. Режим, подключение, модель ---
@@ -466,24 +466,24 @@ def check_mic() -> None:
 
     if local_voice is None or not getattr(local_voice, "HAS_SD", False):
         USE_MIC = False
-        warn("Локальное распознавание недоступно: установите sounddevice.")
+        warn(t("warn_sounddevice"))
         return
 
     try:
         local_voice.check_microphone()
     except Exception:
         USE_MIC = False
-        warn("Микрофон недоступен — ввод с клавиатуры, ответы голосом.")
+        warn(t("warn_mic_offline"))
 
 
 def choose_model(default_models: List[str]) -> str:
-    hint("Получаю список моделей...")
+    hint(t("models_fetching"))
     names = []
 
     try:
         names = sorted({m.id for m in client.models.list().data})
     except Exception as e:
-        warn(f"Список моделей недоступен: {explain_error(e)}")
+        warn(t("models_list_fail").format(err=explain_error(e)))
 
     options = []
     for m in list(default_models) + names:
@@ -491,26 +491,26 @@ def choose_model(default_models: List[str]) -> str:
             options.append(m)
 
     if not options:
-        return ask("Введите имя модели вручную: ").strip() or "qwen2.5:3b"
+        return ask(t("model_enter_manual")).strip() or "qwen2.5:3b"
 
     shown = options[:50]
 
-    section("МОДЕЛИ")
+    section(t("models_section"))
     for i, n in enumerate(shown, 1):
         option(i, n)
 
     if len(options) > len(shown):
-        hint(f"  ... всего {len(options)}; имя можно ввести вручную")
+        hint(t("models_total_hint").format(n=len(options)))
 
-    hint("Введите номер или имя модели.")
+    hint(t("models_enter_num"))
 
     while True:
-        s = ask("Модель: ").strip()
+        s = ask(t("model_prompt")).strip()
         if s.isdigit() and 1 <= int(s) <= len(shown):
             return shown[int(s) - 1]
         if s:
             return s
-        warn("Пустой ввод.")
+        warn(t("enter_empty"))
 
 
 def setup_backend() -> None:
@@ -530,14 +530,14 @@ def setup_backend() -> None:
         logging.info(f"{t('saved_model')}{C_BOLD}{cfg.get('model')}{C_RESET}")
         logging.info(f"{t('saved_url')}{cfg.get('base_url')}")
         if not STDIN_AVAILABLE or ask(t("saved_use")).strip().lower() == "y":
-            PROVIDER = cfg.get("provider", "Свой OpenAI-совместимый адрес")
+            PROVIDER = cfg.get("provider", "Custom OpenAI-compatible endpoint")
             BASE_URL = cfg["base_url"]
             API_KEY = resolve_api_key(PROVIDER, cfg.get("api_key"))
             MODEL = cfg["model"]
 
             prov = _provider_by_name(PROVIDER)
             if prov and prov.needs_key and not API_KEY:
-                err("API-ключ не введён. Завершение.")
+                err(t("err_no_api_key"))
                 sys.exit(1)
 
             client = OpenAI(base_url=BASE_URL, api_key=API_KEY,
@@ -545,8 +545,7 @@ def setup_backend() -> None:
             return
 
     if not STDIN_AVAILABLE:
-        msg = ("Нет сохранённых настроек jarvis_config.json. "
-               "Положите его рядом с exe или запустите Jarvis из консоли.")
+        msg = t("msg_no_config")
         err(msg)
         try:
             ctypes.windll.user32.MessageBoxW(None, msg, t("app_name"), 0x10)
@@ -554,29 +553,29 @@ def setup_backend() -> None:
             pass
         sys.exit(1)
 
-    section("ПОДКЛЮЧЕНИЕ")
-    hint("Дешёвые/бесплатные варианты: Ollama, LM Studio, llama.cpp, OpenRouter :free, Groq, Gemini free tier.")
+    section(t("section_connection"))
+    hint(t("hint_cheap"))
 
     for i, p in enumerate(PROVIDERS, 1):
-        option(i, p.name, p.note)
+        option(i, p.name, t(p.note))
 
-    idx = ask_number(len(PROVIDERS), "Провайдер: ")
+    idx = ask_number(len(PROVIDERS), t("prov_prompt"))
     prov = PROVIDERS[idx - 1]
     PROVIDER = prov.name
 
     if prov.base_url is None:
-        BASE_URL = ask("Адрес API (например http://127.0.0.1:1234/v1): ").strip()
+        BASE_URL = ask(t("api_addr_prompt")).strip()
     else:
         BASE_URL = prov.base_url
 
     if not BASE_URL:
-        err("Адрес API пустой. Завершение.")
+        err(t("err_empty_addr"))
         sys.exit(1)
 
     if prov.needs_key:
         API_KEY = resolve_api_key(prov.name, None)
         if not API_KEY:
-            err("Ключ не введён. Завершение.")
+            err(t("err_no_key"))
             sys.exit(1)
     else:
         API_KEY = os.environ.get("JARVIS_API_KEY", "").strip() or "local"
@@ -586,7 +585,7 @@ def setup_backend() -> None:
 
     MODEL = choose_model(prov.default_models)
 
-    if ask("\nСохранить настройки для следующих запусков? (y/n): ").strip().lower() == "y":
+    if ask(t("save_settings_prompt")).strip().lower() == "y":
         new_cfg = {
             "provider": PROVIDER,
             "base_url": BASE_URL,
@@ -598,8 +597,8 @@ def setup_backend() -> None:
         }
 
         if prov.needs_key and API_KEY:
-            warn("Ключ будет сохранён ОТКРЫТЫМ ТЕКСТОМ в файле настроек.")
-            if ask("Сохранить и ключ? (y/n): ").strip().lower() == "y":
+            warn(t("warn_key_open"))
+            if ask(t("save_key_prompt")).strip().lower() == "y":
                 new_cfg["api_key"] = API_KEY
 
         save_config(new_cfg)
@@ -633,20 +632,20 @@ _find_russian_voice()
 
 def _mci_play(path: str, kind: str) -> None:
     if os.name != "nt":
-        raise RuntimeError("MCI-воспроизведение доступно только на Windows.")
+        raise RuntimeError("MCI playback is only available on Windows.")
 
     alias = "tts" + uuid.uuid4().hex[:8]
     winmm = ctypes.windll.winmm
     err = winmm.mciSendStringW(f'open "{path}" type {kind} alias {alias}', None, 0, 0)
 
     if err:
-        raise RuntimeError(f"MCI не открыл файл (код {err}).")
+        raise RuntimeError(f"MCI could not open the file (code {err}).")
 
     try:
         err = winmm.mciSendStringW(f"play {alias} wait", None, 0, 0)
 
         if err:
-            raise RuntimeError(f"MCI не воспроизвёл файл (код {err}).")
+            raise RuntimeError(f"MCI could not play the file (code {err}).")
     finally:
         winmm.mciSendStringW(f"close {alias}", None, 0, 0)
 
@@ -673,7 +672,7 @@ def _speak_edge(text: str) -> bool:
         _play_mp3(path)
         return True
     except Exception as e:
-        logging.info(f"[edge-tts ошибка: {e}]")
+        logging.info(f"[edge-tts error: {e}]")
         return False
     finally:
         if path and os.path.exists(path):
@@ -695,7 +694,7 @@ def _speak_piper(text: str) -> bool:
         _play_wav(path)
         return True
     except Exception as e:
-        logging.info(f"[piper ошибка: {e}]")
+        logging.info(f"[piper error: {e}]")
         return False
     finally:
         if path and os.path.exists(path):
@@ -721,7 +720,7 @@ def _speak_pyttsx(text: str) -> None:
         engine.stop()
         del engine
     except Exception as e:
-        logging.info(f"[TTS ошибка: {e}]")
+        logging.info(f"[TTS error: {e}]")
 
 
 def speak(text: str) -> None:
@@ -759,70 +758,70 @@ def choose_edge_voice() -> None:
     global EDGE_VOICE
 
     if edge_tts is None:
-        warn("edge-tts не установлен: python -m pip install edge-tts")
+        warn(t("edge_not_installed"))
         return
 
     try:
         voices = asyncio.run(edge_tts.list_voices())
     except Exception as e:
-        err(f"Не удалось получить список голосов: {e}")
+        err(t("edge_voices_fail").format(err=e))
         return
 
     voices = sorted(voices, key=lambda v: v["ShortName"])
     ru = [v for v in voices if v["Locale"].startswith("ru")]
 
-    section("РУССКИЕ ГОЛОСА")
+    section(t("section_ru_voices"))
     for i, v in enumerate(ru, 1):
-        mark = f" {C_GREEN}<-- текущий{C_RESET}" if v["ShortName"] == EDGE_VOICE else ""
+        mark = f" {C_GREEN}<-- current{C_RESET}" if v["ShortName"] == EDGE_VOICE else ""
         option(i, f"{v['ShortName']} {C_DIM}({v['Gender']}){C_RESET}{mark}")
 
-    hint(f"Всего голосов в edge-tts: {len(voices)}.")
-    hint("Можно ввести номер из списка или полный код, например en-US-GuyNeural.")
+    hint(t("voices_total").format(n=len(voices)))
+    hint(t("voices_enter"))
 
-    s = ask("Голос: ").strip()
+    s = ask(t("voice_prompt")).strip()
 
     if s.isdigit() and 1 <= int(s) <= len(ru):
         EDGE_VOICE = ru[int(s) - 1]["ShortName"]
-        ok(f"Голос установлен: {EDGE_VOICE}")
+        ok(t("voice_set").format(name=EDGE_VOICE))
         return
 
     known = {v["ShortName"] for v in voices}
     if s in known:
         EDGE_VOICE = s
-        ok(f"Голос установлен: {EDGE_VOICE}")
+        ok(t("voice_set").format(name=EDGE_VOICE))
         return
 
-    warn("Голос не найден, оставлен прежний.")
+    warn(t("voice_not_found"))
 
 
 def choose_piper_voice() -> None:
     global PIPER_VOICE
 
     if local_voice is None or not getattr(local_voice, "HAS_PIPER", False):
-        warn("piper-tts не установлен: python -m pip install piper-tts")
+        warn(t("piper_not_installed"))
         return
 
     names = list(local_voice.PIPER_VOICES)
 
-    section("ГОЛОСА PIPER")
+    section(t("section_piper_voices"))
     for i, name in enumerate(names, 1):
-        mark = f" {C_GREEN}<-- текущий{C_RESET}" if name == PIPER_VOICE else ""
-        ready = C_GREEN + "готов" + C_RESET if local_voice.piper_voice_path(name) else C_DIM + "не скачан" + C_RESET
+        mark = f" {C_GREEN}<-- current{C_RESET}" if name == PIPER_VOICE else ""
+        ready = C_GREEN + t("word_ready") + C_RESET if local_voice.piper_voice_path(name) else C_DIM + t("word_not_downloaded") + C_RESET
         option(i, f"{name} {C_DIM}({ready}{C_DIM}){C_RESET}{mark}")
 
-    s = ask("Голос: ").strip()
+    s = ask(t("voice_prompt")).strip()
 
     if not (s.isdigit() and 1 <= int(s) <= len(names)):
-        warn("Голос не найден, оставлен прежний.")
+        warn(t("voice_not_found"))
         return
 
     PIPER_VOICE = names[int(s) - 1]
 
     if local_voice.ensure_piper_voice(PIPER_VOICE, _confirm_download) is None:
-        warn("Голос не скачан, озвучка уйдёт на запасной движок.")
+        warn(t("voice_not_downloaded"))
         return
 
-    ok(f"Голос установлен: {PIPER_VOICE}")
+    ok(t("voice_set").format(name=PIPER_VOICE))
 
 
 # --- 4. Локальный голос: Vosk, faster-whisper, Piper ---
@@ -846,7 +845,7 @@ def prepare_local_voice() -> None:
 
     if local_voice is None:
         if USE_MIC:
-            warn("Локальный голос недоступен: " + LOCAL_VOICE_IMPORT_ERROR)
+            warn(t("local_voice_unavailable").format(err=LOCAL_VOICE_IMPORT_ERROR))
         return
 
     if local_voice.ensure_vosk_model(_confirm_download) is None:
@@ -868,13 +867,13 @@ def prepare_local_voice() -> None:
 
 def _listen_from_mic() -> str:
     if local_voice is None or not getattr(local_voice, "HAS_SD", False):
-        warn("Локальное распознавание недоступно: нет sounddevice.")
+        warn(t("stt_no_sounddevice"))
         return ""
 
     engines = getattr(local_voice, "HAS_WHISPER", False) or getattr(local_voice, "HAS_VOSK", False)
 
     if not engines:
-        warn("Нет движка распознавания: установите vosk или faster-whisper.")
+        warn(t("stt_no_engine"))
         return ""
 
     try:
@@ -884,9 +883,9 @@ def _listen_from_mic() -> str:
         if text is not None:
             return text
     except Exception as e:
-        logging.info(f"[local-stt ошибка: {e}]")
+        logging.info(f"[local-stt error: {e}]")
 
-    warn("Локальное распознавание недоступно (нет модели).")
+    warn(t("stt_no_model"))
     return ""
 
 
@@ -894,9 +893,9 @@ def _listen_from_mic() -> str:
 
 
 def _flags_line() -> str:
-    tts = "ВКЛ" if USE_TTS else "ВЫКЛ"
-    mic = "ВКЛ" if USE_MIC else "ВЫКЛ"
-    return f"🔊 озвучка: {tts} | 🎤 микрофон: {mic}"
+    tts = t("flag_on") if USE_TTS else t("flag_off")
+    mic = t("flag_on") if USE_MIC else t("flag_off")
+    return t("flags_line").format(tts=tts, mic=mic)
 
 
 def _hotkey_tts() -> None:
@@ -909,7 +908,7 @@ def _hotkey_mic() -> None:
     global USE_MIC
 
     if (local_voice is None or not getattr(local_voice, "HAS_SD", False)) and not USE_MIC:
-        logging.info("\n[F9] Локальное распознавание не установлено — микрофон недоступен.")
+        logging.info("\n" + t("hotkey_mic_unavailable"))
         return
 
     USE_MIC = not USE_MIC
@@ -928,7 +927,7 @@ if HAS_HOTKEYS:
         keyboard.add_hotkey("f9", _hotkey_mic)
     except Exception as e:
         HAS_HOTKEYS = False
-        logging.info(f"[Хоткеи недоступны: {e}]")
+        logging.info(f"[Hotkeys unavailable: {e}]")
 
 
 # --- 6. Безопасные пути и инструменты ПК ---
@@ -948,16 +947,16 @@ def _safe_workspace_path(rel_path: str) -> Path:
     rel_path = str(rel_path).replace("\\", "/").lstrip("/")
 
     if not rel_path:
-        raise ValueError("Пустой путь.")
+        raise ValueError("Empty path.")
 
     if ".." in Path(rel_path).parts:
-        raise ValueError("Выход за пределы рабочей зоны запрещён.")
+        raise ValueError("Path escapes the workspace.")
 
     root = WORKSPACE_ROOT.resolve()
     path = (root / rel_path).resolve()
 
     if not _is_within(path, root):
-        raise ValueError("Путь вне рабочей зоны запрещён.")
+        raise ValueError("Path outside the workspace is not allowed.")
 
     return path
 
@@ -966,13 +965,13 @@ def execute_powershell(command: str) -> str:
     command = (command or "").strip()
 
     if not command:
-        return "Пустая команда."
+        return "Empty command."
 
     if "\n" in command or "\r" in command:
-        return "Команда содержит недопустимые переводы строк."
+        return "Command contains invalid newlines."
 
     if POWERSHELL_BLOCK.search(command):
-        return "Команда заблокирована по соображениям безопасности."
+        return "Command blocked for security reasons."
 
     try:
         result = subprocess.run(
@@ -986,24 +985,24 @@ def execute_powershell(command: str) -> str:
         text = out or err
 
         if result.returncode != 0:
-            return f"код={result.returncode}\n{text}"
+            return f"code={result.returncode}\n{text}"
 
-        return text or "Успешно."
+        return text or "OK."
     except Exception as e:
-        return f"Ошибка: {e}"
+        return f"Error: {e}"
 
 
 def write_file(filepath: str, content: str) -> str:
     try:
         if len(content.encode("utf-8")) > MAX_FILE_BYTES:
-            return "Файл слишком большой."
+            return "File too large."
 
         path = _safe_workspace_path(filepath)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
-        return f"Файл записан: {path}"
+        return f"File written: {path}"
     except Exception as e:
-        return f"Ошибка: {e}"
+        return f"Error: {e}"
 
 
 def launch_app(query: str) -> str:
@@ -1015,10 +1014,10 @@ def launch_app(query: str) -> str:
     query = re.sub(r"\s+", " ", query).strip(" .,!?\t\n")
 
     if not query:
-        return "Сэр, не указано, что запускать."
+        return "Sir, nothing to launch was specified."
 
     if LAUNCH_BLOCK.search(query):
-        return "Сэр, в запросе обнаружены недопустимые символы."
+        return "Sir, the request contains invalid characters."
 
     steam_games = {
         "postal 2": "223470",
@@ -1038,24 +1037,24 @@ def launch_app(query: str) -> str:
     for game, app_id in steam_games.items():
         if game in query:
             webbrowser.open(f"steam://rungameid/{app_id}")
-            return f"Сэр, запускаю {game} через Steam."
+            return f"Sir, launching {game} via Steam."
 
     if "ютуб" in query or "youtube" in query:
         webbrowser.open("https://youtube.com")
-        return "Сэр, открываю YouTube."
+        return "Sir, opening YouTube."
 
     if "яндекс" in query and "музык" in query:
         webbrowser.open("https://music.yandex.ru")
-        return "Сэр, открываю Яндекс Музыку."
+        return "Sir, opening Yandex Music."
 
     if query.startswith(("http://", "https://")):
         webbrowser.open(query)
-        return f"Сэр, открываю ссылку: {query}"
+        return f"Sir, opening the link: {query}"
 
     exe = shutil.which(query)
     if exe:
         subprocess.Popen([exe])
-        return f"Сэр, приложение {query} запущено."
+        return f"Sir, application {query} launched."
 
     safe_query = query.replace("'", "''")
 
@@ -1068,30 +1067,30 @@ def launch_app(query: str) -> str:
         )
 
         if result.returncode == 0:
-            return f"Сэр, приложение {query} запущено."
+            return f"Sir, application {query} launched."
     except Exception as e:
-        return f"Сэр, ошибка при запуске: {e}"
+        return f"Sir, launch error: {e}"
 
     if os.name == "nt":
         try:
             os.startfile(query)
-            return f"Сэр, открываю {query}."
+            return f"Sir, opening {query}."
         except Exception:
             pass
 
-    return f"Сэр, не удалось найти приложение '{query}'."
+    return f"Sir, could not find application '{query}'."
 
 
 def list_games() -> str:
     if not GAMES_ROOT.exists():
-        return "Сэр, игр пока нет."
+        return t("games_none")
 
     dirs = [p.name for p in sorted(GAMES_ROOT.iterdir()) if p.is_dir()]
 
     if not dirs:
-        return "Сэр, игр пока нет."
+        return t("games_none")
 
-    lines = ["Созданные игры:"]
+    lines = [t("games_list_title")]
     for i, name in enumerate(dirs, 1):
         lines.append(f"{i}. {name}")
 
@@ -1100,7 +1099,7 @@ def list_games() -> str:
 
 def create_game(spec: str, engine: str = "auto") -> str:
     if game_agent is None:
-        return f"Модуль game_agent недоступен: {GAME_AGENT_IMPORT_ERROR}"
+        return f"game_agent module unavailable: {GAME_AGENT_IMPORT_ERROR}"
 
     return game_agent.create_game(
         client=client,
@@ -1240,7 +1239,7 @@ def web_search(query: str) -> str:
     query = (query or "").strip()
 
     if not query:
-        return "Пустой поисковый запрос."
+        return "Empty search query."
 
     results = []
     error = ""
@@ -1259,61 +1258,61 @@ def web_search(query: str) -> str:
             error = error or str(e)
 
     if not results:
-        return f"Ошибка поиска: {error}" if error else "Ничего не найдено."
+        return f"Search error: {error}" if error else "Nothing found."
 
     return _format_search_results(results)
 
 
 def read_clipboard() -> str:
     if pyperclip is None:
-        return "Библиотека pyperclip не установлена: python -m pip install pyperclip"
+        return "pyperclip library is not installed: python -m pip install pyperclip"
 
     try:
         text = pyperclip.paste()
     except Exception as e:
-        return f"Ошибка чтения буфера обмена: {e}"
+        return f"Clipboard read error: {e}"
 
-    return text or "Буфер обмена пуст."
+    return text or "Clipboard is empty."
 
 
 def write_clipboard(text: str) -> str:
     if pyperclip is None:
-        return "Библиотека pyperclip не установлена: python -m pip install pyperclip"
+        return "pyperclip library is not installed: python -m pip install pyperclip"
 
     try:
         pyperclip.copy(str(text or ""))
     except Exception as e:
-        return f"Ошибка записи в буфер обмена: {e}"
+        return f"Clipboard write error: {e}"
 
-    return "Текст скопирован в буфер обмена."
+    return "Text copied to clipboard."
 
 
 def remember_fact(fact: str) -> str:
     fact = (fact or "").strip()
 
     if not fact:
-        return "Пустой факт, не сохранён."
+        return "Empty fact, not saved."
 
     if len(fact) > 500:
         fact = fact[:500]
 
     if fact in MEMORY_FACTS:
-        return f"Этот факт уже сохранён: {fact}"
+        return f"This fact is already saved: {fact}"
 
     MEMORY_FACTS.append(fact)
     error = _save_memory(MEMORY_FACTS)
 
     if error:
         MEMORY_FACTS.pop()
-        return f"Ошибка сохранения памяти: {error}"
+        return f"Memory save error: {error}"
 
     _refresh_system_prompt()
-    return f"Запомнил: {fact}"
+    return f"Remembered: {fact}"
 
 
 def recall_memory() -> str:
     if not MEMORY_FACTS:
-        return "Память пуста, сэр."
+        return "Memory is empty, sir."
 
     return "\n".join(f"{i}. {fact}" for i, fact in enumerate(MEMORY_FACTS, 1))
 
@@ -1408,35 +1407,24 @@ messages = [{
     "content": _build_system_prompt(),
 }]
 
-HELP_TEXT = (
-    "Команды:\n"
-    "/help — помощь\n"
-    "/status — статус подключения и режима\n"
-    "/model — сменить модель\n"
-    "/games — список созданных игр\n"
-    "/voices — выбрать голос (piper или edge-tts)\n"
-    "/tts on|off — озвучивание ответов\n"
-    "/mic on|off — ввод голосом\n"
-    "/stt auto|vosk|whisper — движок распознавания\n"
-    "/clear — очистить историю чата\n"
-    "/tray — скрыть терминал в трей\n"
-    "Хоткеи: F9 — микрофон, F10 — озвучка (в обоих режимах)"
-)
+HELP_TEXT = t("help_text")
 
 
 def status_text() -> str:
-    return (
-        f"Версия: {VERSION}\n"
-        f"Провайдер: {PROVIDER}\n"
-        f"Адрес: {BASE_URL}\n"
-        f"Модель: {MODEL}\n"
-        f"Режим: {MODE}\n"
-        f"{_flags_line()}\n"
-        f"Движок озвучки: {TTS_ENGINE}"
-        + (f" ({PIPER_VOICE})" if TTS_ENGINE == "piper"
-           else f" ({EDGE_VOICE})" if TTS_ENGINE == "edge" else "")
-        + f"\nРаспознавание: {STT_ENGINE}"
-        + f"\nРабочая папка: {WORKSPACE_ROOT}\nИгры: {GAMES_ROOT}"
+    engine = TTS_ENGINE + (
+        f" ({PIPER_VOICE})" if TTS_ENGINE == "piper"
+        else f" ({EDGE_VOICE})" if TTS_ENGINE == "edge" else "")
+    return t("status_text").format(
+        version=VERSION,
+        provider=PROVIDER,
+        url=BASE_URL,
+        model=MODEL,
+        mode=MODE,
+        flags=_flags_line(),
+        tts_engine=engine,
+        stt=STT_ENGINE,
+        ws=WORKSPACE_ROOT,
+        games=GAMES_ROOT,
     )
 
 
@@ -1472,7 +1460,7 @@ def ask_ai(msgs: List[dict], use_tools: bool = True):
     except Exception as e:
         t = str(e).lower()
         if use_tools and any(x in t for x in ("tool", "function", "tools", "tool_choice")):
-            logging.info("[Модель не поддерживает инструменты — отвечаю без них]")
+            logging.info("[Model does not support tools — answering without them]")
             return _create(msgs, False)
         raise
 
@@ -1489,13 +1477,13 @@ def execute_main_tool(name: str, args: dict) -> str:
     if name == "write_file":
         filepath = args.get("filepath", "")
         content = args.get("content", "")
-        logging.info(f"\n{C_YELLOW}⚠ ФАЙЛ:{C_RESET} {filepath}")
+        logging.info(f"\n{C_YELLOW}⚠ FILE:{C_RESET} {filepath}")
         allow = ask(t("write_confirm")).strip().lower() == "y"
         return write_file(filepath, content) if allow else t("cancelled")
 
     if name == "launch_app":
         query = args.get("query", "")
-        logging.info(f"\n{C_YELLOW}⚠ ЗАПУСК:{C_RESET} {query}")
+        logging.info(f"\n{C_YELLOW}⚠ LAUNCH:{C_RESET} {query}")
         allow = ask(t("run_confirm")).strip().lower() == "y"
         return launch_app(query) if allow else t("cancelled")
 
@@ -1504,7 +1492,7 @@ def execute_main_tool(name: str, args: dict) -> str:
 
     if name == "web_search":
         query = args.get("query", "")
-        logging.info(f"\n{C_YELLOW}⚠ ПОИСК:{C_RESET} {query}")
+        logging.info(f"\n{C_YELLOW}⚠ SEARCH:{C_RESET} {query}")
         return web_search(query)
 
     if name == "read_clipboard":
@@ -1513,13 +1501,13 @@ def execute_main_tool(name: str, args: dict) -> str:
     if name == "write_clipboard":
         text = args.get("text", "")
         preview = str(text)[:120]
-        logging.info(f"\n{C_YELLOW}⚠ БУФЕР ОБМЕНА:{C_RESET} {preview}")
+        logging.info(f"\n{C_YELLOW}⚠ CLIPBOARD:{C_RESET} {preview}")
         allow = ask(t("clipboard_confirm")).strip().lower() == "y"
         return write_clipboard(text) if allow else t("cancelled")
 
     if name == "remember_fact":
         fact = args.get("fact", "")
-        logging.info(f"\n{C_YELLOW}⚠ ПАМЯТЬ:{C_RESET} {fact}")
+        logging.info(f"\n{C_YELLOW}⚠ MEMORY:{C_RESET} {fact}")
         allow = ask(t("fact_confirm")).strip().lower() == "y"
         return remember_fact(fact) if allow else t("cancelled")
 
@@ -1528,25 +1516,25 @@ def execute_main_tool(name: str, args: dict) -> str:
 
     if name == "control_volume":
         action = str(args.get("action", "up"))
-        logging.info(f"{C_YELLOW}⚠ ГРОМКОСТЬ:{C_RESET} {action} {args.get('value', '')}".rstrip())
+        logging.info(f"{C_YELLOW}⚠ VOLUME:{C_RESET} {action} {args.get('value', '')}".rstrip())
         if sys_tools is None:
-            return "Модуль sys_tools недоступен: " + SYS_TOOLS_IMPORT_ERROR
+            return "sys_tools module unavailable: " + SYS_TOOLS_IMPORT_ERROR
         return sys_tools.set_volume(action, args.get("value"))
 
     if name == "game_control":
         action = str(args.get("action", ""))
         repeat = args.get("repeat", 1)
-        logging.info(f"{C_YELLOW}⚠ КЛАВИША:{C_RESET} {action} ×{repeat}")
+        logging.info(f"{C_YELLOW}⚠ KEY:{C_RESET} {action} ×{repeat}")
         if sys_tools is None:
-            return "Модуль sys_tools недоступен: " + SYS_TOOLS_IMPORT_ERROR
+            return "sys_tools module unavailable: " + SYS_TOOLS_IMPORT_ERROR
         return sys_tools.simulate_key(action, repeat)
 
     if name == "toggle_terminal":
-        logging.info(f"{C_YELLOW}⚠ ТЕРМИНАЛ:{C_RESET} скрываю окно")
+        logging.info(f"{C_YELLOW}⚠ TERMINAL:{C_RESET} hiding the window")
         hide_console()
-        return "Скрываю терминал в трей"
+        return "Hiding the terminal to tray"
 
-    return "Неизвестный инструмент."
+    return "Unknown tool."
 
 
 def run_assistant_turn(msgs: List[dict]) -> str:
@@ -1556,7 +1544,7 @@ def run_assistant_turn(msgs: List[dict]) -> str:
         msg = ask_ai(msgs, True)
 
         if not getattr(msg, "tool_calls", None):
-            return msg.content or "(пустой ответ)"
+            return msg.content or t("empty_reply")
 
         tool_calls_payload = []
 
@@ -1593,7 +1581,7 @@ def run_assistant_turn(msgs: List[dict]) -> str:
                 "content": str(result)[:4000],
             })
 
-    return "Лимит шагов инструментов исчерпан."
+    return t("tool_limit")
 
 
 # --- 7.1 Трей и фоновое прослушивание ---
@@ -1622,7 +1610,7 @@ def _shutdown(icon=None, item=None):
             icon.stop()
     except Exception:
         pass
-    logging.info("Джарвис остановлен.")
+    logging.info(t("shutdown_msg"))
     os._exit(0)
 
 
@@ -1644,29 +1632,29 @@ def start_tray():
     try:
         import pystray
     except Exception as e:
-        warn(f"Трей недоступен: {e}")
+        warn(t("tray_unavailable").format(err=e))
         return None
 
     image = _tray_image()
 
     if image is None:
-        warn("Трей недоступен: нет Pillow.")
+        warn(t("tray_no_pillow"))
         return None
 
     try:
         tray_icon = pystray.Icon(
             "jarvis",
             image,
-            "Джарвис",
+            t("tray_title"),
             pystray.Menu(
-                pystray.MenuItem("Показать терминал", show_console),
-                pystray.MenuItem("Выход", _shutdown),
+                pystray.MenuItem(t("tray_show"), show_console),
+                pystray.MenuItem(t("tray_exit"), _shutdown),
             ),
         )
         threading.Thread(target=tray_icon.run, daemon=True, name="JarvisTray").start()
         return tray_icon
     except Exception as e:
-        warn(f"Трей недоступен: {e}")
+        warn(t("tray_unavailable").format(err=e))
         return None
 
 
@@ -1677,25 +1665,25 @@ def start_voice_listener():
         return voice_listener
 
     if WakeWordListener is None:
-        warn("Фоновое прослушивание недоступно: " + VOICE_LISTENER_IMPORT_ERROR)
+        warn(t("bg_unavailable").format(err=VOICE_LISTENER_IMPORT_ERROR))
         return None
 
     if USE_MIC:
-        hint("Микрофон занят основным циклом — фоновое слово «Джарвис» отключено.")
+        hint(t("bg_busy"))
         return None
 
     if local_voice is not None and local_voice.vosk_model_path() is None:
-        warn("Нет модели Vosk — фоновое слово «Джарвис» недоступно.")
+        warn(t("bg_no_vosk"))
         return None
 
     try:
         voice_listener = WakeWordListener(voice_queue)
         voice_listener.start()
-        hint("Фоновое прослушивание: скажите «Джарвис».")
+        hint(t("bg_start"))
         return voice_listener
     except Exception as e:
         voice_listener = None
-        warn(f"Фоновое прослушивание недоступно: {e}")
+        warn(t("bg_unavailable").format(err=e))
         return None
 
 
@@ -1791,7 +1779,7 @@ if __name__ == "__main__":
                     continue
 
                 if lower_text in ("/tray", "трей"):
-                    speak("Скрываю терминал в трей, сэр.")
+                    speak(t("tray_hidden"))
                     hide_console()
                     continue
 
@@ -1802,14 +1790,14 @@ if __name__ == "__main__":
                 if lower_text in ("/clear", "очистить"):
                     messages = [messages[0]]
                     memory.clear_history()
-                    speak("История очищена, сэр.")
+                    speak(t("history_cleared"))
                     continue
 
                 if lower_text in ("/model", "модель", "сменить модель"):
                     provider = _provider_by_name(PROVIDER)
                     MODEL = choose_model(provider.default_models if provider else [])
-                    ok(f"Модель: {MODEL}")
-                    speak(f"Модель изменена на {MODEL}, сэр.")
+                    ok(t("model_ok").format(name=MODEL))
+                    speak(t("model_changed").format(name=MODEL))
                     continue
 
                 if lower_text in ("/games", "игры"):
@@ -1828,21 +1816,21 @@ if __name__ == "__main__":
                     choice = parts[1] if len(parts) == 2 else ""
 
                     if choice not in ("auto", "vosk", "whisper"):
-                        speak("Использование: /stt auto, /stt vosk или /stt whisper.")
+                        speak(t("stt_usage"))
                         continue
 
                     if choice == "whisper":
                         if local_voice is None or not getattr(local_voice, "HAS_WHISPER", False):
-                            speak("faster-whisper не установлен, сэр.")
+                            speak(t("stt_whisper_missing"))
                             continue
 
                         if local_voice.get_whisper_model(_confirm_download) is None:
-                            speak("Модель faster-whisper не готова, сэр.")
+                            speak(t("stt_whisper_notready"))
                             continue
 
                     STT_ENGINE = choice
-                    hint(f"Распознавание: {STT_ENGINE}")
-                    speak(f"Распознавание переключено на {STT_ENGINE}, сэр.")
+                    hint(f"Recognition: {STT_ENGINE}")
+                    speak(t("stt_switched").format(name=STT_ENGINE))
                     continue
 
                 if lower_text.startswith("/tts"):
@@ -1850,16 +1838,16 @@ if __name__ == "__main__":
                     if len(parts) == 2 and parts[1] in ("on", "off"):
                         USE_TTS = parts[1] == "on"
                         hint(_flags_line())
-                        speak(f"Озвучивание ответов: {'включено' if USE_TTS else 'выключено'}.")
+                        speak(t("tts_on") if USE_TTS else t("tts_off"))
                     else:
-                        speak("Использование: /tts on или /tts off.")
+                        speak(t("tts_usage"))
                     continue
 
                 if lower_text.startswith("/mic"):
                     parts = lower_text.split()
                     if len(parts) == 2 and parts[1] in ("on", "off"):
                         if parts[1] == "on" and (local_voice is None or not local_voice.HAS_SD):
-                            speak("Локальное распознавание не установлено, сэр.")
+                            speak(t("mic_unavailable"))
                         else:
                             USE_MIC = parts[1] == "on"
 
@@ -1869,9 +1857,9 @@ if __name__ == "__main__":
                                 start_voice_listener()
 
                             hint(_flags_line())
-                            speak(f"Микрофон: {'включён' if USE_MIC else 'выключен'}.")
+                            speak(t("mic_on") if USE_MIC else t("mic_off"))
                     else:
-                        speak("Использование: /mic on или /mic off.")
+                        speak(t("mic_usage"))
                     continue
 
                 remember = re.match(
@@ -1896,7 +1884,7 @@ if __name__ == "__main__":
             except KeyboardInterrupt:
                 break
             except Exception as e:
-                err(f"Ошибка: {explain_error(e)}")
+                err(t("error_prefix").format(err=explain_error(e)))
                 dispatcher.send_telegram(f"Jarvis error: {explain_error(e)}")
                 time.sleep(1)
     finally:

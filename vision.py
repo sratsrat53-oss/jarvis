@@ -84,12 +84,12 @@ def take_screenshot(full_screen: bool = True) -> str:
 
 def analyze_screen(prompt: str, client, model: str) -> str:
     """Отправить скриншот в модель и вернуть её текстовый ответ."""
-    prompt = (prompt or "").strip() or "Опиши кратко, что происходит на экране."
+    prompt = (prompt or "").strip() or "Briefly describe what is happening on the screen."
 
     try:
         b64_img = take_screenshot()
     except Exception as e:
-        return f"Не удалось сделать скриншот: {e}"
+        return f"Failed to take a screenshot: {e}"
 
     messages = [
         {
@@ -111,6 +111,6 @@ def analyze_screen(prompt: str, client, model: str) -> str:
             max_tokens=400,
         )
         answer = (response.choices[0].message.content or "").strip()
-        return answer or "Модель не увидела ничего на экране."
+        return answer or "The model did not see anything on the screen."
     except Exception as e:
-        return f"Не удалось проанализировать экран: {e}"
+        return f"Failed to analyze the screen: {e}"

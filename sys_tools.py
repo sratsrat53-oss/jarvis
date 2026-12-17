@@ -95,25 +95,25 @@ def set_volume(action: str = "up", value=None) -> str:
                 level = min(100, _get_volume(iface) + 10)
                 iface.SetMasterVolumeLevelScalar(level / 100.0, None)
                 iface.SetMute(0, None)
-                return f"Громкость: {level}%."
+                return f"Volume: {level}%."
 
             if action in ("down", "вниз", "тише", "decrease", "убавь"):
                 level = max(0, _get_volume(iface) - 10)
                 iface.SetMasterVolumeLevelScalar(level / 100.0, None)
-                return f"Громкость: {level}%."
+                return f"Volume: {level}%."
 
             if action in ("mute", "выключи звук", "без звука"):
                 iface.SetMute(1, None)
-                return "Звук выключен."
+                return "Sound muted."
 
             if action in ("unmute", "включи звук"):
                 iface.SetMute(0, None)
-                return "Звук включён."
+                return "Sound unmuted."
 
             if action in ("toggle", "переключи"):
                 muted = bool(iface.GetMute())
                 iface.SetMute(0 if muted else 1, None)
-                return "Звук включён." if muted else "Звук выключен."
+                return "Sound unmuted." if muted else "Sound muted."
 
             if action in ("set", "установи", "level", "громкость") or action.isdigit():
                 try:
@@ -123,7 +123,7 @@ def set_volume(action: str = "up", value=None) -> str:
                 level = max(0, min(100, level))
                 iface.SetMasterVolumeLevelScalar(level / 100.0, None)
                 iface.SetMute(0, None)
-                return f"Громкость: {level}%."
+                return f"Volume: {level}%."
 
         except Exception:
             pass
@@ -132,7 +132,7 @@ def set_volume(action: str = "up", value=None) -> str:
         key = _FALLBACK_KEYS.get(action)
         if key:
             keyboard.send(key)
-            return f"Команда «{key}» отправлена."
+            return f"Command '{key}' sent."
 
         if action.isdigit():
             level = max(0, min(100, int(action)))
@@ -142,9 +142,9 @@ def set_volume(action: str = "up", value=None) -> str:
             for _ in range(level // 2):
                 keyboard.send("volume up")
                 time.sleep(0.01)
-            return f"Громкость выставлена примерно на {level}%."
+            return f"Volume set to about {level}%."
 
-    return f"Не удалось изменить громкость (действие: {action})."
+    return f"Failed to change volume (action: {action})."
 
 
 def _type_text(text: str) -> bool:
@@ -181,10 +181,10 @@ def _type_text(text: str) -> bool:
 def simulate_key(action: str = "", repeat: int = 1) -> str:
     raw = str(action or "").strip()
     if not raw:
-        return "Не указано, что нажимать."
+        return "Nothing to press was specified."
 
     if not HAS_PYAUTOGUI and not HAS_KEYBOARD:
-        return "Нужны pyautogui / keyboard: pip install pyautogui keyboard"
+        return "pyautogui / keyboard required: pip install pyautogui keyboard"
 
     try:
         repeat = max(1, min(50, int(repeat or 1)))
@@ -197,8 +197,8 @@ def simulate_key(action: str = "", repeat: int = 1) -> str:
         if low.startswith(prefix):
             text = raw[len(prefix):].strip()
             if _type_text(text):
-                return f"Введён текст: {text[:80]}"
-            return "Не удалось ввести текст."
+                return f"Typed text: {text[:80]}"
+            return "Failed to type text."
 
     if low in MOUSE_ALIASES:
         mouse_action = MOUSE_ALIASES[low]
@@ -215,11 +215,11 @@ def simulate_key(action: str = "", repeat: int = 1) -> str:
             else:
                 keyboard.send("enter")
             time.sleep(0.05)
-        return f"Мышь: {mouse_action}" + (f" ×{repeat}" if repeat > 1 else "")
+        return f"Mouse: {mouse_action}" + (f" ×{repeat}" if repeat > 1 else "")
 
     keys = [k.strip() for k in low.split("+") if k.strip()]
     if not keys:
-        return "Не указано, что нажимать."
+        return "Nothing to press was specified."
 
     keys = [{"control": "ctrl", "windows": "win"}.get(KEY_ALIASES.get(k, k), KEY_ALIASES.get(k, k))
             for k in keys]
@@ -229,7 +229,7 @@ def simulate_key(action: str = "", repeat: int = 1) -> str:
         unknown = [k for k in keys if k not in allowed]
 
         if unknown:
-            return f"Неизвестная клавиша: {', '.join(unknown)}"
+            return f"Unknown key: {', '.join(unknown)}"
 
     try:
         for _ in range(repeat):
@@ -245,7 +245,7 @@ def simulate_key(action: str = "", repeat: int = 1) -> str:
                     keyboard.send("+".join(keys))
             time.sleep(0.05)
     except Exception as e:
-        return f"Не удалось нажать «{raw}»: {e}"
+        return f"Failed to press '{raw}': {e}"
 
     combo = " + ".join(keys)
-    return f"Нажато: {combo}" + (f" ×{repeat}" if repeat > 1 else "")
+    return f"Pressed: {combo}" + (f" ×{repeat}" if repeat > 1 else "")

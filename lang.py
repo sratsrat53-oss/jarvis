@@ -57,6 +57,142 @@ TEXTS = {
         "app_name": "Jarvis",
         "fact_saved": "Got it, sir. I'll remember that.",
         "fact_already": "I already know that, sir.",
+
+        # --- numbers / prompts ---
+        "enter_number": "Enter a number from 1 to {n}.",
+
+        # --- error explanations ---
+        "err_401": "Key rejected (401). Check the API key and provider address.",
+        "err_404": "Not found (404). Check the model name and API address.",
+        "err_429": "Rate limit or empty balance (429).",
+        "err_connect": "No connection to the server. For Ollama run: ollama serve",
+        "err_timeout": "Timed out waiting for the server response.",
+
+        # --- providers ---
+        "provider_custom_default": "Custom OpenAI-compatible endpoint",
+        "api_key_prompt": "API key for {name} (hidden input): ",
+        "prov_note_ollama": "Free, local. Run: ollama serve",
+        "prov_note_lmstudio": "Free, local. Enable the local server in LM Studio.",
+        "prov_note_llamacpp": "Free, local. Start the server with the --api flag.",
+        "prov_note_openrouter": "Free models with the :free suffix plus cheap paid ones.",
+        "prov_note_groq": "Fast inference, free tier available.",
+        "prov_note_deepseek": "Usually cheaper than most cloud models.",
+        "prov_note_mistral": "Inexpensive models, sometimes free tier.",
+        "prov_note_together": "Hosting for open models.",
+        "prov_note_gemini": "OpenAI-compatible mode, free tier available.",
+        "prov_note_openai": "Paid, but you can use mini models only.",
+        "prov_note_custom": "For example: http://127.0.0.1:1234/v1 or http://127.0.0.1:8080/v1",
+
+        # --- microphone / models / connection ---
+        "warn_sounddevice": "Local recognition unavailable: install sounddevice.",
+        "warn_mic_offline": "Microphone unavailable — keyboard input, spoken replies.",
+        "models_fetching": "Fetching model list...",
+        "models_list_fail": "Model list unavailable: {err}",
+        "model_enter_manual": "Enter a model name manually: ",
+        "models_section": "MODELS",
+        "models_total_hint": "  ... {n} total; you can type a name manually",
+        "models_enter_num": "Enter a number or a model name.",
+        "model_prompt": "Model: ",
+        "enter_empty": "Empty input.",
+        "err_no_api_key": "No API key entered. Exiting.",
+        "msg_no_config": "No saved settings jarvis_config.json. Place it next to the exe or run Jarvis from a console.",
+        "section_connection": "CONNECTION",
+        "hint_cheap": "Cheap/free options: Ollama, LM Studio, llama.cpp, OpenRouter :free, Groq, Gemini free tier.",
+        "prov_prompt": "Provider: ",
+        "api_addr_prompt": "API address (e.g. http://127.0.0.1:1234/v1): ",
+        "err_empty_addr": "API address is empty. Exiting.",
+        "err_no_key": "No key entered. Exiting.",
+        "save_settings_prompt": "\nSave settings for next launches? (y/n): ",
+        "warn_key_open": "The key will be saved in PLAIN TEXT in the settings file.",
+        "save_key_prompt": "Save the key too? (y/n): ",
+
+        # --- voices ---
+        "edge_not_installed": "edge-tts is not installed: python -m pip install edge-tts",
+        "edge_voices_fail": "Failed to fetch the voice list: {err}",
+        "section_ru_voices": "VOICES",
+        "voices_total": "Total voices in edge-tts: {n}.",
+        "voices_enter": "Enter a number from the list or a full code, e.g. en-US-GuyNeural.",
+        "voice_prompt": "Voice: ",
+        "voice_set": "Voice set: {name}",
+        "voice_not_found": "Voice not found, kept the previous one.",
+        "piper_not_installed": "piper-tts is not installed: python -m pip install piper-tts",
+        "section_piper_voices": "PIPER VOICES",
+        "word_ready": "ready",
+        "word_not_downloaded": "not downloaded",
+        "voice_not_downloaded": "Voice not downloaded, TTS falls back to the backup engine.",
+
+        # --- local voice / stt ---
+        "local_voice_unavailable": "Local voice unavailable: {err}",
+        "stt_no_sounddevice": "Local recognition unavailable: no sounddevice.",
+        "stt_no_engine": "No recognition engine: install vosk or faster-whisper.",
+        "stt_no_model": "Local recognition unavailable (no model).",
+
+        # --- status / flags ---
+        "flag_on": "ON",
+        "flag_off": "OFF",
+        "flags_line": "🔊 voice: {tts} | 🎤 mic: {mic}",
+        "hotkey_mic_unavailable": "[F9] Local recognition is not installed — microphone unavailable.",
+
+        # --- tray / shutdown / background ---
+        "tray_unavailable": "Tray unavailable: {err}",
+        "tray_no_pillow": "Tray unavailable: no Pillow.",
+        "tray_title": "Jarvis",
+        "tray_show": "Show terminal",
+        "tray_exit": "Exit",
+        "shutdown_msg": "Jarvis stopped.",
+        "bg_unavailable": "Background listening unavailable: {err}",
+        "bg_busy": "Microphone busy with the main loop — background wake word off.",
+        "bg_no_vosk": "No Vosk model — background wake word «Jarvis» unavailable.",
+        "bg_start": "Background listening: say «Jarvis».",
+
+        # --- assistant turn ---
+        "empty_reply": "(empty reply)",
+        "tool_limit": "Tool step limit reached.",
+
+        # --- main loop / commands ---
+        "tray_hidden": "Hiding the terminal to tray, sir.",
+        "history_cleared": "History cleared, sir.",
+        "model_changed": "Model changed to {name}, sir.",
+        "model_ok": "Model: {name}",
+        "stt_usage": "Usage: /stt auto, /stt vosk or /stt whisper.",
+        "stt_whisper_missing": "faster-whisper is not installed, sir.",
+        "stt_whisper_notready": "The faster-whisper model is not ready, sir.",
+        "stt_switched": "Recognition switched to {name}, sir.",
+        "tts_usage": "Usage: /tts on or /tts off.",
+        "tts_on": "Voice replies: on.",
+        "tts_off": "Voice replies: off.",
+        "mic_usage": "Usage: /mic on or /mic off.",
+        "mic_unavailable": "Local recognition is not installed, sir.",
+        "mic_on": "Microphone: on.",
+        "mic_off": "Microphone: off.",
+        "error_prefix": "Error: {err}",
+        "games_none": "No games yet, sir.",
+        "games_list_title": "Created games:",
+        "help_text": (
+            "Commands:\n"
+            "/help — help\n"
+            "/status — connection and mode status\n"
+            "/model — change model\n"
+            "/games — list created games\n"
+            "/voices — choose voice (piper or edge-tts)\n"
+            "/tts on|off — voice replies\n"
+            "/mic on|off — voice input\n"
+            "/stt auto|vosk|whisper — recognition engine\n"
+            "/clear — clear chat history\n"
+            "/tray — hide terminal to tray\n"
+            "Hotkeys: F9 — microphone, F10 — voice (in both modes)"
+        ),
+        "status_text": (
+            "Version: {version}\n"
+            "Provider: {provider}\n"
+            "Address: {url}\n"
+            "Model: {model}\n"
+            "Mode: {mode}\n"
+            "{flags}\n"
+            "TTS engine: {tts_engine}\n"
+            "Recognition: {stt}\n"
+            "Working folder: {ws}\nGames: {games}"
+        ),
     },
     "ru": {
         "language_prompt": "[1] English / [2] Русский (Enter = English): ",
@@ -104,6 +240,142 @@ TEXTS = {
         "app_name": "Джарвис",
         "fact_saved": "Запомнил, сэр.",
         "fact_already": "Я это уже знаю, сэр.",
+
+        # --- numbers / prompts ---
+        "enter_number": "Введите число от 1 до {n}.",
+
+        # --- error explanations ---
+        "err_401": "Ключ не принят (401). Проверьте API-ключ и адрес провайдера.",
+        "err_404": "Не найдено (404). Проверьте имя модели и адрес API.",
+        "err_429": "Лимит запросов или пустой баланс (429).",
+        "err_connect": "Нет соединения с сервером. Для Ollama запустите: ollama serve",
+        "err_timeout": "Превышено время ожидания ответа от сервера.",
+
+        # --- providers ---
+        "provider_custom_default": "Свой OpenAI-совместимый адрес",
+        "api_key_prompt": "API-ключ для {name} (ввод скрыт): ",
+        "prov_note_ollama": "Бесплатно, локально. Запустите: ollama serve",
+        "prov_note_lmstudio": "Бесплатно, локально. Включите локальный сервер в LM Studio.",
+        "prov_note_llamacpp": "Бесплатно, локально. Запустите сервер с флагом --api.",
+        "prov_note_openrouter": "Есть бесплатные модели с суффиксом :free и дешёвые платные.",
+        "prov_note_groq": "Быстрый инференс, есть бесплатные лимиты.",
+        "prov_note_deepseek": "Обычно дешевле многих облачных моделей.",
+        "prov_note_mistral": "Недорогие модели, иногда бесплатные лимиты.",
+        "prov_note_together": "Хостинг открытых моделей.",
+        "prov_note_gemini": "OpenAI-совместимый режим, есть бесплатные лимиты.",
+        "prov_note_openai": "Платный, но можно использовать только мини-модели.",
+        "prov_note_custom": "Например: http://127.0.0.1:1234/v1 или http://127.0.0.1:8080/v1",
+
+        # --- microphone / models / connection ---
+        "warn_sounddevice": "Локальное распознавание недоступно: установите sounddevice.",
+        "warn_mic_offline": "Микрофон недоступен — ввод с клавиатуры, ответы голосом.",
+        "models_fetching": "Получаю список моделей...",
+        "models_list_fail": "Список моделей недоступен: {err}",
+        "model_enter_manual": "Введите имя модели вручную: ",
+        "models_section": "МОДЕЛИ",
+        "models_total_hint": "  ... всего {n}; имя можно ввести вручную",
+        "models_enter_num": "Введите номер или имя модели.",
+        "model_prompt": "Модель: ",
+        "enter_empty": "Пустой ввод.",
+        "err_no_api_key": "API-ключ не введён. Завершение.",
+        "msg_no_config": "Нет сохранённых настроек jarvis_config.json. Положите его рядом с exe или запустите Jarvis из консоли.",
+        "section_connection": "ПОДКЛЮЧЕНИЕ",
+        "hint_cheap": "Дешёвые/бесплатные варианты: Ollama, LM Studio, llama.cpp, OpenRouter :free, Groq, Gemini free tier.",
+        "prov_prompt": "Провайдер: ",
+        "api_addr_prompt": "Адрес API (например http://127.0.0.1:1234/v1): ",
+        "err_empty_addr": "Адрес API пустой. Завершение.",
+        "err_no_key": "Ключ не введён. Завершение.",
+        "save_settings_prompt": "\nСохранить настройки для следующих запусков? (y/n): ",
+        "warn_key_open": "Ключ будет сохранён ОТКРЫТЫМ ТЕКСТОМ в файле настроек.",
+        "save_key_prompt": "Сохранить и ключ? (y/n): ",
+
+        # --- voices ---
+        "edge_not_installed": "edge-tts не установлен: python -m pip install edge-tts",
+        "edge_voices_fail": "Не удалось получить список голосов: {err}",
+        "section_ru_voices": "РУССКИЕ ГОЛОСА",
+        "voices_total": "Всего голосов в edge-tts: {n}.",
+        "voices_enter": "Можно ввести номер из списка или полный код, например en-US-GuyNeural.",
+        "voice_prompt": "Голос: ",
+        "voice_set": "Голос установлен: {name}",
+        "voice_not_found": "Голос не найден, оставлен прежний.",
+        "piper_not_installed": "piper-tts не установлен: python -m pip install piper-tts",
+        "section_piper_voices": "ГОЛОСА PIPER",
+        "word_ready": "готов",
+        "word_not_downloaded": "не скачан",
+        "voice_not_downloaded": "Голос не скачан, озвучка уйдёт на запасной движок.",
+
+        # --- local voice / stt ---
+        "local_voice_unavailable": "Локальный голос недоступен: {err}",
+        "stt_no_sounddevice": "Локальное распознавание недоступно: нет sounddevice.",
+        "stt_no_engine": "Нет движка распознавания: установите vosk или faster-whisper.",
+        "stt_no_model": "Локальное распознавание недоступно (нет модели).",
+
+        # --- status / flags ---
+        "flag_on": "ВКЛ",
+        "flag_off": "ВЫКЛ",
+        "flags_line": "🔊 озвучка: {tts} | 🎤 микрофон: {mic}",
+        "hotkey_mic_unavailable": "[F9] Локальное распознавание не установлено — микрофон недоступен.",
+
+        # --- tray / shutdown / background ---
+        "tray_unavailable": "Трей недоступен: {err}",
+        "tray_no_pillow": "Трей недоступен: нет Pillow.",
+        "tray_title": "Джарвис",
+        "tray_show": "Показать терминал",
+        "tray_exit": "Выход",
+        "shutdown_msg": "Джарвис остановлен.",
+        "bg_unavailable": "Фоновое прослушивание недоступно: {err}",
+        "bg_busy": "Микрофон занят основным циклом — фоновое слово «Джарвис» отключено.",
+        "bg_no_vosk": "Нет модели Vosk — фоновое слово «Джарвис» недоступно.",
+        "bg_start": "Фоновое прослушивание: скажите «Джарвис».",
+
+        # --- assistant turn ---
+        "empty_reply": "(пустой ответ)",
+        "tool_limit": "Лимит шагов инструментов исчерпан.",
+
+        # --- main loop / commands ---
+        "tray_hidden": "Скрываю терминал в трей, сэр.",
+        "history_cleared": "История очищена, сэр.",
+        "model_changed": "Модель изменена на {name}, сэр.",
+        "model_ok": "Модель: {name}",
+        "stt_usage": "Использование: /stt auto, /stt vosk или /stt whisper.",
+        "stt_whisper_missing": "faster-whisper не установлен, сэр.",
+        "stt_whisper_notready": "Модель faster-whisper не готова, сэр.",
+        "stt_switched": "Распознавание переключено на {name}, сэр.",
+        "tts_usage": "Использование: /tts on или /tts off.",
+        "tts_on": "Озвучивание ответов: включено.",
+        "tts_off": "Озвучивание ответов: выключено.",
+        "mic_usage": "Использование: /mic on или /mic off.",
+        "mic_unavailable": "Локальное распознавание не установлено, сэр.",
+        "mic_on": "Микрофон: включён.",
+        "mic_off": "Микрофон: выключен.",
+        "error_prefix": "Ошибка: {err}",
+        "games_none": "Сэр, игр пока нет.",
+        "games_list_title": "Созданные игры:",
+        "help_text": (
+            "Команды:\n"
+            "/help — помощь\n"
+            "/status — статус подключения и режима\n"
+            "/model — сменить модель\n"
+            "/games — список созданных игр\n"
+            "/voices — выбрать голос (piper или edge-tts)\n"
+            "/tts on|off — озвучивание ответов\n"
+            "/mic on|off — ввод голосом\n"
+            "/stt auto|vosk|whisper — движок распознавания\n"
+            "/clear — очистить историю чата\n"
+            "/tray — скрыть терминал в трей\n"
+            "Хоткеи: F9 — микрофон, F10 — озвучка (в обоих режимах)"
+        ),
+        "status_text": (
+            "Версия: {version}\n"
+            "Провайдер: {provider}\n"
+            "Адрес: {url}\n"
+            "Модель: {model}\n"
+            "Режим: {mode}\n"
+            "{flags}\n"
+            "Движок озвучки: {tts_engine}\n"
+            "Распознавание: {stt}\n"
+            "Рабочая папка: {ws}\nИгры: {games}"
+        ),
     },
 }
 

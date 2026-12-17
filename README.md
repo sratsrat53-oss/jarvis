@@ -4,27 +4,17 @@
 
 Jarvis runs on your own desktop. You talk to it, it looks at your screen when the question is about the screen, and it answers out loud. The voice part stays on the machine — no cloud speech service, no account.
 
-Current release: **v0.2.0** (alpha).
+Current release: **v0.2.1** (alpha).
 
 ## Features
 
-### Local voice stack (Vosk + Piper)
-Wake word and speech recognition run through Vosk, synthesis through Piper — both offline, both local. Optional faster-whisper handles longer dictation. Audio never leaves the machine.
-
-### PC vision and analysis
-When a request is about what's on screen, Jarvis grabs a screenshot and passes it to a vision-capable LLM, then describes what it sees: the active window, an error dialog, a game frame.
-
-### TTS streaming and barge-in
-Answers are spoken while they are still being generated, instead of waiting for the full text. Start talking over it and it stops mid-sentence — barge-in cuts the audio and takes your next request.
-
-### Memory v2 (SQLite)
-Conversation history and facts about the user live in a local SQLite file, so Jarvis remembers you between sessions. Say "remember that…" and the fact goes in permanently and comes back when it matters.
-
-### Telegram dispatcher and bridge
-Jarvis can send you notifications to Telegram, and you can write to it from Telegram — an incoming bridge thread feeds your messages straight into the main loop. Handy when the console is hidden in the tray.
-
-### Bilingual EN / RU (default EN)
-The interface, the voice models and the assistant's replies follow one language setting. English is the default; Russian is optional. Pick it on first launch (`[1] English / [2] Русский`), or set `"language": "ru"` in `jarvis_config.json` / `JARVIS_LANG=ru` in the environment.
+- **Local voice stack (Vosk + Piper)** — wake word and speech recognition through Vosk, synthesis through Piper, all offline. Optional faster-whisper for longer dictation. Audio never leaves the machine.
+- **PC vision** — grab a screenshot, hand it to a vision-capable LLM, and get a description of the active window, an error dialog or a game frame.
+- **Streaming TTS + barge-in** — answers are spoken while they are still being generated; start talking over it and it stops mid-sentence.
+- **Memory v2 (SQLite)** — conversation history and facts about you persist locally, so Jarvis remembers between sessions. Say "remember that…" and it stays.
+- **Telegram** — outgoing notifications plus an incoming bridge that feeds your messages straight into the main loop, handy when the console is hidden in the tray.
+- **Bilingual EN / RU (default EN)** — one language setting drives the interface, the voice models and the replies.
+- **Game agent** — describe a game and the agent scaffolds the project and checks it against the engine's tools.
 
 ## Roadmap
 

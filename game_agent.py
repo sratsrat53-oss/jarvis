@@ -204,16 +204,16 @@ def _safe(project: Path, rel: str) -> Path:
     rel = str(rel).replace("\\", "/").lstrip("/")
 
     if not rel:
-        raise ValueError("Пустой путь.")
+        raise ValueError("Empty path.")
 
     if ".." in Path(rel).parts:
-        raise ValueError("Выход за пределы проекта запрещён.")
+        raise ValueError("Path escapes the project.")
 
     p = (project / rel).resolve()
     root = project.resolve()
 
     if not _is_within(p, root):
-        raise ValueError("Путь вне проекта запрещён.")
+        raise ValueError("Path outside the project is not allowed.")
 
     return p
 
@@ -285,53 +285,53 @@ def _write(project: Path, rel: str, content: str) -> str:
     p = _safe(project, rel)
 
     if len(content.encode("utf-8")) > MAX_FILE_BYTES:
-        return "Файл слишком большой."
+        return "File too large."
 
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(content, encoding="utf-8")
-    return f"Записан {rel}"
+    return f"Written {rel}"
 
 
 def _read(project: Path, rel: str) -> str:
     p = _safe(project, rel)
 
     if not p.exists():
-        return "Файл не найден."
+        return "File not found."
 
     text = p.read_text(encoding="utf-8", errors="replace")
 
     if len(text) > 6000:
-        return text[:6000] + "\n\n[Файл обрезан до 6000 символов]"
+        return text[:6000] + "\n\n[File truncated to 6000 chars]"
 
     return text
 
 
 def _list(project: Path) -> str:
     items = [str(p.relative_to(project)) for p in sorted(project.rglob("*")) if p.is_file()]
-    return "\n".join(items[:200]) or "(пусто)"
+    return "\n".join(items[:200]) or "(empty)"
 
 
 def _run(project: Path, command: str, confirm: Callable[[str], bool], log: Callable[[str], None]) -> str:
     command = command.strip()
 
     if SHELL_META.search(command):
-        return "Запрещено: метасимволы оболочки."
+        return "Forbidden: shell metacharacters."
 
     if DANGEROUS.search(command):
-        return "Запрещено: опасная команда."
+        return "Forbidden: dangerous command."
 
     try:
         parts = _split_cmd(command)
     except ValueError as e:
-        return f"Не удалось разобрать команду: {e}"
+        return f"Failed to parse the command: {e}"
 
     if not parts:
-        return "Пустая команда."
+        return "Empty command."
 
     first_name = Path(parts[0]).name.lower()
 
     if first_name not in ALLOWED_COMMANDS:
-        return "Разрешены только: python, py, godot, godot4, love, luac, node, dotnet, cargo."
+        return "Only these are allowed: python, py, godot, godot4, love, luac, node, dotnet, cargo."
 
     lower_parts = [x.lower() for x in parts]
     lower_command = command.lower()
@@ -340,14 +340,14 @@ def _run(project: Path, command: str, confirm: Callable[[str], bool], log: Calla
         if "pip" in lower_parts and "install" in lower_parts:
             if "requirements.txt" not in lower_command:
                 return (
-                    "Установка пакетов разрешена только через: "
+                    "Package installation is only allowed via: "
                     "python -m pip install -r requirements.txt"
                 )
 
-    log(f"\n⚠️ КОМАНДА В ПРОЕКТЕ: {command}")
+    log(f"\n⚠️ COMMAND IN PROJECT: {command}")
 
-    if not confirm("Разрешить выполнение?"):
-        return "Отменено пользователем."
+    if not confirm("Allow execution?"):
+        return "Cancelled by user."
 
     try:
         r = subprocess.run(
@@ -363,18 +363,18 @@ def _run(project: Path, command: str, confirm: Callable[[str], bool], log: Calla
         text = (out + "\n" + err).strip()
 
         if len(text) > 3000:
-            text = text[:3000] + "\n[Вывод обрезан]"
+            text = text[:3000] + "\n[Output truncated]"
 
         if text:
-            return f"код={r.returncode}\n{text}"
+            return f"code={r.returncode}\n{text}"
 
-        return f"код={r.returncode}"
+        return f"code={r.returncode}"
 
     except FileNotFoundError:
-        return f"Команда не найдена: {parts[0]} — движок или утилита не установлены."
+        return f"Command not found: {parts[0]} — the engine or tool is not installed."
 
     except Exception as e:
-        return f"Ошибка запуска: {e}"
+        return f"Launch error: {e}"
 
 
 # --- Инструменты для LLM ---
@@ -466,7 +466,7 @@ def create_game(
     log: Callable[[str], None] = print,
 ) -> str:
     if client is None:
-        return "Клиент модели не инициализирован."
+        return "Model client is not initialized."
 
     confirm = confirm or (lambda msg: input(msg + " (y/n): ").strip().lower() == "y")
 
@@ -507,7 +507,7 @@ def create_game(
     tools = _tools()
 
     for step in range(MAX_STEPS):
-        log(f"[агент игр: шаг {step + 1}/{MAX_STEPS}]")
+        log(f"[game agent: step {step + 1}/{MAX_STEPS}]")
 
         try:
             msg = client.chat.completions.create(
@@ -519,8 +519,8 @@ def create_game(
         except Exception as e:
             t = str(e).lower()
             if "tool" in t or "function" in t:
-                return "Модель не поддерживает инструменты. Выберите модель с tool calling."
-            return f"Ошибка агента: {e}"
+                return "The model does not support tools. Choose a model with tool calling."
+            return f"Agent error: {e}"
 
         if not getattr(msg, "tool_calls", None):
             messages.append({"role": "assistant", "content": msg.content or ""})
@@ -578,9 +578,9 @@ def create_game(
                     done = args
                     result = "OK"
                 else:
-                    result = "Неизвестный инструмент."
+                    result = "Unknown tool."
             except Exception as e:
-                result = f"Ошибка: {e}"
+                result = f"Error: {e}"
 
             log(f"  [{name}] {str(result)[:120]}")
 
@@ -594,13 +594,13 @@ def create_game(
 
         if done:
             return (
-                f"Сэр, игра создана: {project}. {done.get('summary', '')} "
-                f"Запуск: {done.get('how_to_run', '')}"
+                f"Sir, the game is created: {project}. {done.get('summary', '')} "
+                f"Run: {done.get('how_to_run', '')}"
             )
 
     files = _list(project)
     return (
-        f"Сэр, лимит шагов исчерпан. Проект: {project}.\n"
-        f"Созданные файлы:\n{files}\n"
-        f"Проверьте вручную или перезапустите с большим JARVIS_AGENT_STEPS."
+        f"Sir, the step limit was reached. Project: {project}.\n"
+        f"Created files:\n{files}\n"
+        f"Check manually or restart with a higher JARVIS_AGENT_STEPS."
     )
