@@ -34,7 +34,7 @@ The interface, the voice models and the assistant's replies follow one language 
 - [x] Memory v2 — long-term memory across sessions
 - [x] Telegram integration
 - [x] Bilingual interface (EN / RU, English by default)
-- [x] Game agent (Minecraft)
+- [x] Game agent
 - [ ] YOLO code mode — run generated code without asking first
 - [ ] Computer use — mouse and keyboard control
 - [ ] Plugins — drop-in tools loaded at startup
