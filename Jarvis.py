@@ -24,6 +24,9 @@ from pathlib import Path
 from dataclasses import dataclass
 from typing import List, Optional
 
+import dispatcher
+import telegram_bridge
+
 _BASE_FOR_LOGS = (Path(sys.executable).resolve().parent
                   if getattr(sys, "frozen", False)
                   else Path(__file__).resolve().parent)
@@ -113,6 +116,9 @@ except Exception as e:
     VOICE_LISTENER_IMPORT_ERROR = str(e)
 
 warnings.filterwarnings("ignore", message="This package .* has been renamed")
+
+from lang import JARVIS_LANG, t
+import memory
 
 try:
     from duckduckgo_search import DDGS
@@ -205,7 +211,7 @@ def banner() -> None:
     line = "═" * UI_WIDTH
     logging.info(f"{C_CYAN}{C_BOLD}╔{line}╗")
     logging.info(f"║{'J A R V I S'.center(UI_WIDTH)}║")
-    logging.info(f"║{('голосовой ассистент · ' + VERSION).center(UI_WIDTH)}║")
+    logging.info(f"║{(t('banner_sub') + VERSION).center(UI_WIDTH)}║")
     logging.info(f"╚{line}╝{C_RESET}")
 
 
@@ -315,7 +321,7 @@ voice_listener = None
 tray_icon = None
 
 TTS_ENGINE = "piper"         # "piper" | "edge" | "pyttsx3"
-PIPER_VOICE = "ru_RU-dmitri-medium"
+PIPER_VOICE = "en_US-lessac-medium" if JARVIS_LANG == "en" else "ru_RU-dmitri-medium"
 EDGE_VOICE = "ru-RU-DmitryNeural"
 STT_ENGINE = "auto"          # "auto" | "whisper" | "vosk"
 
@@ -427,19 +433,19 @@ def resolve_api_key(provider_name: Optional[str], saved_key: Optional[str] = Non
 def choose_mode() -> None:
     global MODE, USE_MIC, USE_TTS
 
-    section("РЕЖИМ РАБОТЫ")
+    section(t("mode_section"))
 
     if not STDIN_AVAILABLE:
         MODE, USE_MIC, USE_TTS = "voice", False, True
-        hint("Консоли нет — работаю в фоне: скажите «Джарвис».")
+        hint(t("no_console"))
         return
 
-    option(1, "голосовой", "слушаю микрофон, отвечаю голосом")
-    option(2, "чат", "печатаете текст, отвечаю текстом")
-    hint("  F9 — микрофон, F10 — озвучка: переключаются в любом режиме")
+    option(1, t("mode_voice"), t("mode_voice_hint"))
+    option(2, t("mode_chat"), t("mode_chat_hint"))
+    hint(t("mode_hint"))
 
     while True:
-        choice = ask("Режим (1/2): ").strip()
+        choice = ask(t("mode_prompt")).strip()
         if STDIN_EOF:
             MODE, USE_MIC, USE_TTS = "text", False, False
             return
@@ -449,7 +455,7 @@ def choose_mode() -> None:
         if choice == "2":
             MODE, USE_MIC, USE_TTS = "text", False, False
             return
-        warn("Нужно ввести 1 или 2.")
+        warn(t("mode_invalid"))
 
 
 def check_mic() -> None:
@@ -520,10 +526,10 @@ def setup_backend() -> None:
         STT_ENGINE = cfg.get("stt_engine", STT_ENGINE)
 
     if cfg and cfg.get("base_url") and cfg.get("model"):
-        section("СОХРАНЁННЫЕ НАСТРОЙКИ")
-        logging.info(f"  модель: {C_BOLD}{cfg.get('model')}{C_RESET}")
-        logging.info(f"  адрес:  {cfg.get('base_url')}")
-        if not STDIN_AVAILABLE or ask("Использовать их? (y/n): ").strip().lower() == "y":
+        section(t("saved_section"))
+        logging.info(f"{t('saved_model')}{C_BOLD}{cfg.get('model')}{C_RESET}")
+        logging.info(f"{t('saved_url')}{cfg.get('base_url')}")
+        if not STDIN_AVAILABLE or ask(t("saved_use")).strip().lower() == "y":
             PROVIDER = cfg.get("provider", "Свой OpenAI-совместимый адрес")
             BASE_URL = cfg["base_url"]
             API_KEY = resolve_api_key(PROVIDER, cfg.get("api_key"))
@@ -543,7 +549,7 @@ def setup_backend() -> None:
                "Положите его рядом с exe или запустите Jarvis из консоли.")
         err(msg)
         try:
-            ctypes.windll.user32.MessageBoxW(None, msg, "Джарвис", 0x10)
+            ctypes.windll.user32.MessageBoxW(None, msg, t("app_name"), 0x10)
         except Exception:
             pass
         sys.exit(1)
@@ -719,7 +725,8 @@ def _speak_pyttsx(text: str) -> None:
 
 
 def speak(text: str) -> None:
-    logging.info(f"{C_BOLD}{C_CYAN}🤖 Джарвис:{C_RESET} {text}")
+    logging.info(f"{C_BOLD}{C_CYAN}{t('assistant')}{C_RESET} {text}")
+    telegram_bridge.mirror(text)
 
     if not USE_TTS:
         return
@@ -824,11 +831,11 @@ def choose_piper_voice() -> None:
 def _confirm_download(question: str) -> bool:
     if STDIN_AVAILABLE:
         hint(question)
-        return ask("Скачать? (y/n): ").strip().lower() == "y"
+        return ask(t("dl_confirm")).strip().lower() == "y"
 
     try:
         r = ctypes.windll.user32.MessageBoxW(
-            None, question, "Джарвис", 0x04 | 0x40)
+            None, question, t("app_name"), 0x04 | 0x40)
         return r == 6
     except Exception:
         return False
@@ -843,19 +850,19 @@ def prepare_local_voice() -> None:
         return
 
     if local_voice.ensure_vosk_model(_confirm_download) is None:
-        warn("Vosk не готов: слово «Джарвис» и офлайн-распознавание недоступны.")
+        warn(t("vosk_not_ready"))
     else:
-        hint("Vosk готов: офлайн-распознавание русской речи.")
+        hint(t("vosk_ready"))
 
     if TTS_ENGINE == "piper":
         if local_voice.ensure_piper_voice(PIPER_VOICE, _confirm_download) is None:
-            warn("Голос Piper не готов — озвучка уйдёт на edge-tts/pyttsx3.")
+            warn(t("piper_not_ready"))
         else:
-            hint(f"Piper готов: голос {PIPER_VOICE}.")
+            hint(f"{t('piper_ready')}{PIPER_VOICE}.")
 
     if STT_ENGINE == "whisper":
         if local_voice.get_whisper_model(_confirm_download) is None:
-            warn("faster-whisper недоступен — слушаю команды через Vosk.")
+            warn(t("whisper_missing"))
             STT_ENGINE = "auto"
 
 
@@ -871,7 +878,7 @@ def _listen_from_mic() -> str:
         return ""
 
     try:
-        hint("🎤 Слушаю...")
+        hint(t("listening_mic"))
         text = local_voice.listen_command(prefer=STT_ENGINE)
 
         if text is not None:
@@ -1134,11 +1141,20 @@ MEMORY_FACTS = _load_memory()
 
 
 def _facts_block() -> str:
-    if not MEMORY_FACTS:
-        return "Факты о пользователе: пока нет."
+    facts = list(MEMORY_FACTS)
+    try:
+        for fact in memory.get_all_facts():
+            if fact not in facts:
+                facts.append(fact)
+    except Exception:
+        pass
 
-    lines = "\n".join(f"- {fact}" for fact in MEMORY_FACTS)
-    return "Факты о пользователе:\n" + lines
+    if not facts:
+        return ("Known facts about the user: none yet."
+                if JARVIS_LANG == "en" else "Факты о пользователе: пока нет.")
+
+    title = "Known facts about the user" if JARVIS_LANG == "en" else "Факты о пользователе"
+    return title + ":\n" + "\n".join(f"- {fact}" for fact in facts)
 
 
 def _build_system_prompt() -> str:
@@ -1161,7 +1177,9 @@ def _build_system_prompt() -> str:
         "Если просят создать/сделать игру — вызывай create_game. "
         "Не выдумывай результаты поиска: используй web_search. "
         "Если пользователь говорит 'Джарвис, терминал', используй toggle_terminal. "
-        "Отвечай кратко, на русском, обращайся 'сэр'.\n\n"
+        + ("You must answer strictly in English, address the user as 'sir'.\n\n"
+           if JARVIS_LANG == "en" else
+           "Отвечай кратко, на русском, обращайся 'сэр'.\n\n")
         + _facts_block()
     )
 
@@ -1464,22 +1482,22 @@ def execute_main_tool(name: str, args: dict) -> str:
 
     if name == "execute_powershell":
         command = args.get("command", "")
-        logging.info(f"\n{C_YELLOW}⚠ КОМАНДА:{C_RESET} {command}")
-        allow = ask("Разрешить? (y/n): ").strip().lower() == "y"
-        return execute_powershell(command) if allow else "Отменено пользователем."
+        logging.info(f"\n{C_YELLOW}⚠ {t('ai_command')}{C_RESET} {command}")
+        allow = ask(t("execute_confirm")).strip().lower() == "y"
+        return execute_powershell(command) if allow else t("cancelled")
 
     if name == "write_file":
         filepath = args.get("filepath", "")
         content = args.get("content", "")
         logging.info(f"\n{C_YELLOW}⚠ ФАЙЛ:{C_RESET} {filepath}")
-        allow = ask("Разрешить запись? (y/n): ").strip().lower() == "y"
-        return write_file(filepath, content) if allow else "Отменено пользователем."
+        allow = ask(t("write_confirm")).strip().lower() == "y"
+        return write_file(filepath, content) if allow else t("cancelled")
 
     if name == "launch_app":
         query = args.get("query", "")
         logging.info(f"\n{C_YELLOW}⚠ ЗАПУСК:{C_RESET} {query}")
-        allow = ask("Разрешить запуск? (y/n): ").strip().lower() == "y"
-        return launch_app(query) if allow else "Отменено пользователем."
+        allow = ask(t("run_confirm")).strip().lower() == "y"
+        return launch_app(query) if allow else t("cancelled")
 
     if name == "create_game":
         return create_game(args.get("spec", ""), args.get("engine", "auto"))
@@ -1496,14 +1514,14 @@ def execute_main_tool(name: str, args: dict) -> str:
         text = args.get("text", "")
         preview = str(text)[:120]
         logging.info(f"\n{C_YELLOW}⚠ БУФЕР ОБМЕНА:{C_RESET} {preview}")
-        allow = ask("Разрешить запись? (y/n): ").strip().lower() == "y"
-        return write_clipboard(text) if allow else "Отменено пользователем."
+        allow = ask(t("clipboard_confirm")).strip().lower() == "y"
+        return write_clipboard(text) if allow else t("cancelled")
 
     if name == "remember_fact":
         fact = args.get("fact", "")
         logging.info(f"\n{C_YELLOW}⚠ ПАМЯТЬ:{C_RESET} {fact}")
-        allow = ask("Разрешить сохранить факт? (y/n): ").strip().lower() == "y"
-        return remember_fact(fact) if allow else "Отменено пользователем."
+        allow = ask(t("fact_confirm")).strip().lower() == "y"
+        return remember_fact(fact) if allow else t("cancelled")
 
     if name == "recall_memory":
         return recall_memory()
@@ -1532,6 +1550,8 @@ def execute_main_tool(name: str, args: dict) -> str:
 
 
 def run_assistant_turn(msgs: List[dict]) -> str:
+    hint(t("thinking"))
+
     for _ in range(MAX_MAIN_TOOL_STEPS):
         msg = ask_ai(msgs, True)
 
@@ -1699,6 +1719,10 @@ def stop_voice_listener() -> None:
 if __name__ == "__main__":
     banner()
 
+    memory.init_db()
+    messages.extend(memory.get_recent_history(12))
+    _refresh_system_prompt()
+
     choose_mode()
     setup_backend()
     check_mic()
@@ -1707,16 +1731,16 @@ if __name__ == "__main__":
     status_bar()
 
     if HAS_HOTKEYS:
-        hint("Хоткеи: F9 — микрофон, F10 — озвучка  ·  /help — список команд")
+        hint(t("hotkeys_hint"))
     else:
-        warn("Хоткеи недоступны (pip install keyboard). Используйте /mic и /tts")
+        warn(t("hotkeys_missing"))
 
-    speak("Джарвис активирован. Слушаю вас, сэр."
-          if MODE == "voice"
-          else "Джарвис активирован. Печатайте вопрос, сэр.")
+    speak(t("greeting_voice") if MODE == "voice" else t("greeting_text"))
 
     start_tray()
     start_voice_listener()
+    if dispatcher.TG_TOKEN and dispatcher.TG_CHAT_ID:
+        telegram_bridge.start_bridge(voice_queue.put)
 
     try:
         while True:
@@ -1731,23 +1755,23 @@ if __name__ == "__main__":
 
                 if queued_text is not None:
                     if queued_text == WAKE_ONLY:
-                        speak("Да, сэр")
+                        speak(t("wake_ack"))
                         continue
                     user_text = queued_text
-                    logging.info(f"{C_BOLD}🗣 Ты:{C_RESET} {user_text}")
+                    logging.info(f"{C_BOLD}🗣 {t('you')}{C_RESET} {user_text}")
                 elif USE_MIC:
                     user_text = _listen_from_mic()
 
                     if not user_text:
-                        hint("... (не разобрал)")
+                        hint(t("not_heard"))
                         continue
 
-                    logging.info(f"{C_BOLD}🗣 Ты:{C_RESET} {user_text}")
+                    logging.info(f"{C_BOLD}🗣 {t('you')}{C_RESET} {user_text}")
                 elif STDIN_AVAILABLE:
-                    user_text = ask("\nТы: ").strip()
+                    user_text = ask(f"\n{t('you')} ").strip()
 
                     if STDIN_EOF:
-                        speak("Всего доброго, сэр.")
+                        speak(t("goodbye"))
                         break
                 else:
                     continue
@@ -1757,8 +1781,9 @@ if __name__ == "__main__":
 
                 lower_text = user_text.lower()
 
-                if re.search(r"\b(выход|пока|отключись)\b", lower_text) or lower_text in ("/exit", "/quit"):
-                    speak("Всего доброго, сэр.")
+                if (re.search(r"\b(выход|пока|отключись)\b", lower_text)
+                        or lower_text.strip(" .!?") in ("/exit", "/quit", "exit", "quit", "bye", "goodbye")):
+                    speak(t("goodbye"))
                     break
 
                 if lower_text in ("/help", "help", "помощь"):
@@ -1776,6 +1801,7 @@ if __name__ == "__main__":
 
                 if lower_text in ("/clear", "очистить"):
                     messages = [messages[0]]
+                    memory.clear_history()
                     speak("История очищена, сэр.")
                     continue
 
@@ -1848,20 +1874,34 @@ if __name__ == "__main__":
                         speak("Использование: /mic on или /mic off.")
                     continue
 
+                remember = re.match(
+                    r"^\s*запомни\s*,?\s*что\s+(.+)$|^\s*remember\s+that\s+(.+)$",
+                    user_text, re.IGNORECASE | re.DOTALL)
+                if remember:
+                    fact = (remember.group(1) or remember.group(2) or "").strip()
+                    added = memory.add_fact(fact)
+                    speak(t("fact_saved") if added else t("fact_already"))
+                    continue
+
                 messages = trim_history(messages)
                 messages.append({"role": "user", "content": user_text})
+                memory.add_message("user", user_text)
 
                 reply = run_assistant_turn(messages)
                 speak(reply)
 
                 messages.append({"role": "assistant", "content": reply})
+                memory.add_message("assistant", reply)
 
             except KeyboardInterrupt:
                 break
             except Exception as e:
                 err(f"Ошибка: {explain_error(e)}")
+                dispatcher.send_telegram(f"Jarvis error: {explain_error(e)}")
                 time.sleep(1)
     finally:
+        telegram_bridge.stop_bridge()
+        dispatcher.send_telegram("Jarvis stopped.")
         if voice_listener is not None:
             voice_listener.stop()
         if tray_icon is not None:

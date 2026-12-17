@@ -21,6 +21,8 @@ from array import array
 from pathlib import Path
 from typing import Callable, Optional
 
+from lang import JARVIS_LANG, t
+
 try:
     import sounddevice as sd
     HAS_SD = True
@@ -76,22 +78,42 @@ BASE_DIR = (Path(sys.executable).resolve().parent
             if getattr(sys, "frozen", False)
             else Path(__file__).resolve().parent)
 MODELS_DIR = BASE_DIR / "models"
-VOSK_DIR = MODELS_DIR / "vosk-model-small-ru-0.22"
 WHISPER_DIR = MODELS_DIR / "whisper"
 PIPER_DIR = MODELS_DIR / "piper"
 
-VOSK_URL = "https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip"
+VOSK_MODELS = {
+    "en": {
+        "name": "vosk-model-small-en-us-0.15",
+        "url": "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip",
+        "size": "40 МБ",
+    },
+    "ru": {
+        "name": "vosk-model-small-ru-0.22",
+        "url": "https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip",
+        "size": "45 МБ",
+    },
+}
+_VOSK = VOSK_MODELS.get(JARVIS_LANG, VOSK_MODELS["en"])
+VOSK_NAME = _VOSK["name"]
+VOSK_URL = _VOSK["url"]
+VOSK_SIZE = _VOSK["size"]
+VOSK_DIR = MODELS_DIR / VOSK_NAME
+
 PIPER_BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main/"
 PIPER_VOICES = {
+    "en_US-lessac-medium": "en/en_US/lessac/medium/en_US-lessac-medium",
+    "en_US-amy-medium": "en/en_US/amy/medium/en_US-amy-medium",
     "ru_RU-dmitri-medium": "ru/ru_RU/dmitri/medium/ru_RU-dmitri-medium",
     "ru_RU-denis-medium": "ru/ru_RU/denis/medium/ru_RU-denis-medium",
     "ru_RU-irina-medium": "ru/ru_RU/irina/medium/ru_RU-irina-medium",
     "ru_RU-ruslan-medium": "ru/ru_RU/ruslan/medium/ru_RU-ruslan-medium",
 }
+DEFAULT_PIPER_VOICE = ("en_US-lessac-medium" if JARVIS_LANG == "en"
+                       else "ru_RU-dmitri-medium")
 
 HF_CACHE = MODELS_DIR / ".hf-cache"
 HF_VOSK_REPO = "Derur/vosk-models"
-HF_VOSK_PREFIX = "stt/ru/vosk-model-small-ru-0.22"
+HF_VOSK_PREFIX = f"stt/{JARVIS_LANG}/{VOSK_NAME}"
 VOSK_FILES = (
     "am/final.mdl",
     "conf/mfcc.conf",
@@ -193,7 +215,7 @@ def vosk_model_path() -> Optional[Path]:
     if (VOSK_DIR / "am" / "final.mdl").exists():
         return VOSK_DIR
 
-    for path in sorted(MODELS_DIR.glob("vosk-model-*")):
+    for path in sorted(MODELS_DIR.glob(f"vosk-model-*-{JARVIS_LANG}-*")):
         if (path / "am" / "final.mdl").exists():
             return path
 
@@ -210,13 +232,13 @@ def ensure_vosk_model(confirm=None) -> Optional[Path]:
         logging.info("Vosk не установлен: python -m pip install vosk")
         return None
 
-    if not _confirm(confirm, "Скачать модель Vosk small ru (~45 МБ) для офлайн-распознавания речи?"):
+    if not _confirm(confirm, t("dl_vosk").format(name=VOSK_NAME, size=VOSK_SIZE)):
         return None
 
-    zip_path = MODELS_DIR / "vosk-model-small-ru-0.22.zip"
+    zip_path = MODELS_DIR / f"{VOSK_NAME}.zip"
 
     try:
-        _download(VOSK_URL, zip_path, "Vosk small ru", timeout=20)
+        _download(VOSK_URL, zip_path, f"Vosk {VOSK_NAME}", timeout=20)
 
         with zipfile.ZipFile(zip_path) as zf:
             zf.extractall(MODELS_DIR)
@@ -277,7 +299,7 @@ def ensure_whisper_model(confirm=None) -> bool:
         logging.info("faster-whisper не установлен: python -m pip install faster-whisper")
         return False
 
-    if not _confirm(confirm, "Скачать модель faster-whisper small int8 (~460 МБ)?"):
+    if not _confirm(confirm, t("dl_whisper")):
         return False
 
     try:
@@ -337,7 +359,8 @@ def piper_voice_path(name: str) -> Optional[Path]:
     return None
 
 
-def ensure_piper_voice(name: str, confirm=None) -> Optional[Path]:
+def ensure_piper_voice(name: Optional[str] = None, confirm=None) -> Optional[Path]:
+    name = name or DEFAULT_PIPER_VOICE
     path = piper_voice_path(name)
 
     if path is not None:
@@ -353,7 +376,7 @@ def ensure_piper_voice(name: str, confirm=None) -> Optional[Path]:
         logging.info(f"Неизвестный голос Piper: {name}")
         return None
 
-    if not _confirm(confirm, f"Скачать голос Piper {name} (~65 МБ)?"):
+    if not _confirm(confirm, t("dl_piper").format(name=name)):
         return None
 
     try:

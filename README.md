@@ -4,7 +4,7 @@
 
 Jarvis runs on your own desktop. You talk to it, it looks at your screen when the question is about the screen, and it answers out loud. The voice part stays on the machine — no cloud speech service, no account.
 
-Current release: **v0.1.0** (alpha).
+Current release: **v0.2.0** (alpha).
 
 ## Features
 
@@ -17,17 +17,27 @@ When a request is about what's on screen, Jarvis grabs a screenshot and passes i
 ### TTS streaming and barge-in
 Answers are spoken while they are still being generated, instead of waiting for the full text. Start talking over it and it stops mid-sentence — barge-in cuts the audio and takes your next request.
 
+### Memory v2 (SQLite)
+Conversation history and facts about the user live in a local SQLite file, so Jarvis remembers you between sessions. Say "remember that…" and the fact goes in permanently and comes back when it matters.
+
+### Telegram dispatcher and bridge
+Jarvis can send you notifications to Telegram, and you can write to it from Telegram — an incoming bridge thread feeds your messages straight into the main loop. Handy when the console is hidden in the tray.
+
+### Bilingual EN / RU (default EN)
+The interface, the voice models and the assistant's replies follow one language setting. English is the default; Russian is optional. Pick it on first launch (`[1] English / [2] Русский`), or set `"language": "ru"` in `jarvis_config.json` / `JARVIS_LANG=ru` in the environment.
+
 ## Roadmap
 
 - [x] Local voice stack (Vosk + Piper)
 - [x] Vision and screen analysis
 - [x] TTS streaming and barge-in
+- [x] Memory v2 — long-term memory across sessions
+- [x] Telegram integration
+- [x] Bilingual interface (EN / RU, English by default)
+- [x] Game agent (Minecraft)
 - [ ] YOLO code mode — run generated code without asking first
 - [ ] Computer use — mouse and keyboard control
-- [ ] Telegram integration
-- [ ] Memory v2 — long-term memory across sessions
 - [ ] Plugins — drop-in tools loaded at startup
-- [ ] Game agent (Minecraft)
 - [ ] Packaging — installer, signed build, auto-update
 - [ ] Cross-platform builds (Linux, macOS)
 
@@ -41,6 +51,8 @@ python Jarvis.py
 ```
 
 Put your LLM endpoint and API key into `jarvis_config.json`. Voice models are downloaded into `models/` on first run. A prebuilt Windows binary is available on the Releases page.
+
+On the first launch Jarvis asks for a language: `[1] English / [2] Русский`, Enter means English. The choice is saved to `jarvis_config.json`, and you can override it any time with the `JARVIS_LANG` environment variable.
 
 ## ⚠️ Disclaimer
 

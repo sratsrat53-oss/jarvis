@@ -29,7 +29,7 @@ def test_launch_app_requires_confirmation(monkeypatch):
 
     result = Jarvis.execute_main_tool("launch_app", {"query": "калькулятор"})
 
-    assert result == "Отменено пользователем."
+    assert result == Jarvis.t("cancelled")
     assert launched == []
 
 
@@ -40,7 +40,7 @@ def test_powershell_requires_confirmation(monkeypatch):
 
     result = Jarvis.execute_main_tool("execute_powershell", {"command": "Get-Date"})
 
-    assert result == "Отменено пользователем."
+    assert result == Jarvis.t("cancelled")
     assert executed == []
 
 
@@ -51,5 +51,5 @@ def test_write_file_requires_confirmation(monkeypatch, tmp_path):
 
     result = Jarvis.execute_main_tool("write_file", {"filepath": "a.txt", "content": "x"})
 
-    assert result == "Отменено пользователем."
+    assert result == Jarvis.t("cancelled")
     assert written == []

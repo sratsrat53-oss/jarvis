@@ -29,6 +29,8 @@ dist/
 # Логи отладки и служебные файлы агента
 error.txt
 .qwen/
+jarvis_memory.db
+build_log*.txt
 
 # Системный мусор
 .vscode/
