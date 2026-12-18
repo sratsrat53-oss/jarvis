@@ -1,7 +1,47 @@
-# Ядро. Без этого Jarvis.py не запускается:
+# Core dependency. Jarvis.py will not start without it:
 #   python -m pip install -r requirements.txt
 openai>=1.50.0
 
-# Инструменты, которые работают сразу (есть fallback, но с ними лучше)
-duckduckgo-search
+# Optional extras. Jarvis still runs without them, but part of the features stays off.
+# The same set lives in requirements-optional.txt if you prefer to install it separately:
+#   python -m pip install -r requirements-optional.txt
+
+# --- Voice output and speech recognition ---
+pyttsx3
+edge-tts>=6.1.0
+vosk
+sounddevice
+numpy
+faster-whisper
+piper-tts
+huggingface_hub
+
+# --- Hotkeys, clipboard and tray icon ---
+keyboard
 pyperclip
+pystray
+Pillow
+
+# --- Web search (optional; falls back to the DuckDuckGo HTML page) ---
+duckduckgo-search
+
+# --- PC control: volume, keyboard, mouse ---
+pyautogui
+pycaw
+comtypes
+
+# --- System helpers used by the desktop / vision / tooling layer ---
+psutil
+requests
+customtkinter
+
+# --- Windows Runtime bindings ---
+winrt-runtime
+winrt-Windows.Foundation
+winrt-Windows.Foundation.Collections
+winrt-Windows.Globalization
+winrt-Windows.Graphics.Imaging
+winrt-Windows.Media.Control
+winrt-Windows.Media.Ocr
+winrt-Windows.Storage
+winrt-Windows.Storage.Streams

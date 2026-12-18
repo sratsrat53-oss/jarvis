@@ -22,34 +22,31 @@ def test_main_guard_present():
     assert 'if __name__ == "__main__":' in SOURCE
 
 
-def test_launch_app_requires_confirmation(monkeypatch):
+def test_launch_app_runs_without_inline_confirmation(monkeypatch):
     launched = []
-    monkeypatch.setattr(Jarvis, "ask", lambda *_a, **_k: "n")
     monkeypatch.setattr(Jarvis, "launch_app", lambda q: launched.append(q) or "ok")
 
     result = Jarvis.execute_main_tool("launch_app", {"query": "калькулятор"})
 
-    assert result == Jarvis.t("cancelled")
-    assert launched == []
+    assert result == "ok"
+    assert launched == ["калькулятор"]
 
 
-def test_powershell_requires_confirmation(monkeypatch):
+def test_powershell_runs_without_inline_confirmation(monkeypatch):
     executed = []
-    monkeypatch.setattr(Jarvis, "ask", lambda *_a, **_k: "")
     monkeypatch.setattr(Jarvis, "execute_powershell", lambda c: executed.append(c) or "ok")
 
     result = Jarvis.execute_main_tool("execute_powershell", {"command": "Get-Date"})
 
-    assert result == Jarvis.t("cancelled")
-    assert executed == []
+    assert result == "ok"
+    assert executed == ["Get-Date"]
 
 
-def test_write_file_requires_confirmation(monkeypatch, tmp_path):
+def test_write_file_runs_without_inline_confirmation(monkeypatch, tmp_path):
     written = []
-    monkeypatch.setattr(Jarvis, "ask", lambda *_a, **_k: "n")
     monkeypatch.setattr(Jarvis, "write_file", lambda p, c: written.append(p) or "ok")
 
     result = Jarvis.execute_main_tool("write_file", {"filepath": "a.txt", "content": "x"})
 
-    assert result == Jarvis.t("cancelled")
-    assert written == []
+    assert result == "ok"
+    assert written == ["a.txt"]

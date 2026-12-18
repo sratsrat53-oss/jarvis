@@ -58,6 +58,19 @@ TEXTS = {
         "fact_saved": "Got it, sir. I'll remember that.",
         "fact_already": "I already know that, sir.",
 
+        # --- permissions ---
+        "perm_confirm": "Allow «{tool}» to run? (y/n): ",
+        "perm_denied": "Tool «{tool}» is denied by policy.",
+        "perm_denied_user": "Cancelled by user.",
+        "perm_session_note": "Allowed for this session.",
+        "perm_workspace_auto": "Allowed: path is inside workspace.",
+        "perm_usage": "Usage: /perm show | /perm allow <tool> | /perm deny <tool> | /perm reset",
+        "perm_list_title": "Current permissions:",
+        "perm_unknown": "Unknown tool: {tool}",
+        "perm_reset": "Session permissions cleared.",
+        "perm_allow_saved": "«{tool}» is now allowed always.",
+        "perm_deny_saved": "«{tool}» is now denied always.",
+
         # --- numbers / prompts ---
         "enter_number": "Enter a number from 1 to {n}.",
 
@@ -179,6 +192,7 @@ TEXTS = {
             "/mic on|off — voice input\n"
             "/stt auto|vosk|whisper — recognition engine\n"
             "/clear — clear chat history\n"
+            "/perm show|allow|deny|reset — tool permissions\n"
             "/tray — hide terminal to tray\n"
             "Hotkeys: F9 — microphone, F10 — voice (in both modes)"
         ),
@@ -240,6 +254,19 @@ TEXTS = {
         "app_name": "Джарвис",
         "fact_saved": "Запомнил, сэр.",
         "fact_already": "Я это уже знаю, сэр.",
+
+        # --- permissions ---
+        "perm_confirm": "Разрешить «{tool}»? (y/n): ",
+        "perm_denied": "Инструмент «{tool}» запрещён политикой.",
+        "perm_denied_user": "Отменено пользователем.",
+        "perm_session_note": "Разрешено на эту сессию.",
+        "perm_workspace_auto": "Разрешено: путь внутри рабочей папки.",
+        "perm_usage": "Использование: /perm show | /perm allow <tool> | /perm deny <tool> | /perm reset",
+        "perm_list_title": "Текущие разрешения:",
+        "perm_unknown": "Неизвестный инструмент: {tool}",
+        "perm_reset": "Сессионные разрешения сброшены.",
+        "perm_allow_saved": "«{tool}» теперь разрешён всегда.",
+        "perm_deny_saved": "«{tool}» теперь запрещён всегда.",
 
         # --- numbers / prompts ---
         "enter_number": "Введите число от 1 до {n}.",
@@ -362,6 +389,7 @@ TEXTS = {
             "/mic on|off — ввод голосом\n"
             "/stt auto|vosk|whisper — движок распознавания\n"
             "/clear — очистить историю чата\n"
+            "/perm show|allow|deny|reset — разрешения инструментов\n"
             "/tray — скрыть терминал в трей\n"
             "Хоткеи: F9 — микрофон, F10 — озвучка (в обоих режимах)"
         ),
@@ -446,5 +474,6 @@ def _select_language() -> str:
 JARVIS_LANG = _select_language()
 
 
-def t(key: str) -> str:
-    return TEXTS[JARVIS_LANG].get(key, TEXTS["en"].get(key, key))
+def t(key: str, **kw) -> str:
+    text = TEXTS[JARVIS_LANG].get(key, TEXTS["en"].get(key, key))
+    return text.format(**kw) if kw else text

@@ -59,7 +59,7 @@ except Exception:
     pass
 
 try:
-    from openai import OpenAI
+    from openai import APIStatusError, OpenAI
 except ImportError:
     logging.info("Please install: python -m pip install openai")
     raise SystemExit(1)
@@ -119,6 +119,8 @@ warnings.filterwarnings("ignore", message="This package .* has been renamed")
 
 from lang import JARVIS_LANG, t
 import memory
+import permissions
+import tools_registry
 
 try:
     from duckduckgo_search import DDGS
@@ -135,7 +137,7 @@ except ImportError:
 # --- 0. Пути, константы и состояние ---
 
 
-VERSION = "v0.2.1"
+VERSION = "v0.2.2"
 
 if getattr(sys, "frozen", False):
     BASE_DIR = Path(sys.executable).resolve().parent
@@ -840,6 +842,22 @@ def _confirm_download(question: str) -> bool:
         return False
 
 
+def _perm_ask(question: str) -> bool:
+    if STDIN_AVAILABLE and not STDIN_EOF:
+        return ask(question).strip().lower() == "y"
+
+    try:
+        r = ctypes.windll.user32.MessageBoxW(
+            None, question, t("app_name"), 0x04 | 0x40)
+        return r == 6
+    except Exception:
+        return False
+
+
+PERMS = permissions.PermissionManager(CONFIG_PATH, _perm_ask, t,
+                                      workspace_root=WORKSPACE_ROOT)
+
+
 def prepare_local_voice() -> None:
     global STT_ENGINE
 
@@ -1072,11 +1090,14 @@ def launch_app(query: str) -> str:
         return f"Sir, launch error: {e}"
 
     if os.name == "nt":
-        try:
-            os.startfile(query)
-            return f"Sir, opening {query}."
-        except Exception:
-            pass
+        ext = os.path.splitext(query)[1].lower()
+
+        if ext in (".txt", ".pdf", ".jpg", ".png", ".docx", ".xlsx") and os.path.exists(query):
+            try:
+                os.startfile(query)
+                return f"Sir, opening {query}."
+            except Exception:
+                pass
 
     return f"Sir, could not find application '{query}'."
 
@@ -1157,28 +1178,26 @@ def _facts_block() -> str:
 
 
 def _build_system_prompt() -> str:
+    if JARVIS_LANG == "en":
+        return (
+            "You are Jarvis, a local assistant running ON the user's computer (Windows). "
+            "You have access to the computer through the tools provided to you. "
+            "NEVER say you have no access to the computer — that is not true. "
+            "Do not invent search results. "
+            "Tools run only after a permission check; do not try to bypass it "
+            "and do not ask the user to disable the checks. "
+            "Answer strictly in English and address the user as 'sir'.\n\n"
+            + _facts_block()
+        )
+
     return (
         "Ты — Джарвис, локальный ассистент, запущенный НА компьютере пользователя (Windows). "
-        "У тебя ЕСТЬ доступ к ПК через инструменты: execute_powershell, write_file, launch_app, "
-        "create_game, web_search, read_clipboard, write_clipboard, remember_fact, recall_memory, "
-        "control_volume, game_control, toggle_terminal. "
-        "write_file пишет только в папку workspace. Для создания игр используй create_game. "
-        "web_search — поиск в интернете, read_clipboard/write_clipboard — буфер обмена, "
-        "remember_fact — сохранить факт о пользователе навсегда, recall_memory — вспомнить факты. "
-        "Управление системой: control_volume меняет громкость "
-        "(action: up|down|mute|unmute|toggle|set, value 0-100), "
-        "game_control нажимает клавиши и кликает мышью "
-        "(action: enter, space, esc, tab, f5, ctrl+s, alt+tab, click, type:текст). "
-        "Если просят убавить/прибавить звук или нажать клавишу — вызывай эти инструменты. "
-        "Если пользователь сообщает о себе что-то важное — вызови remember_fact. "
+        "У тебя есть доступ к компьютеру через предоставленные инструменты. "
         "НИКОГДА не говори, что у тебя нет доступа к компьютеру — это неправда. "
-        "Если просят открыть/запустить что-либо — вызывай инструмент, а не отвечай текстом. "
-        "Если просят создать/сделать игру — вызывай create_game. "
-        "Не выдумывай результаты поиска: используй web_search. "
-        "Если пользователь говорит 'Джарвис, терминал', используй toggle_terminal. "
-        + ("You must answer strictly in English, address the user as 'sir'.\n\n"
-           if JARVIS_LANG == "en" else
-           "Отвечай кратко, на русском, обращайся 'сэр'.\n\n")
+        "Не выдумывай результаты поиска. "
+        "Инструменты выполняются только после проверки разрешений; не пытайся обойти это, "
+        "не проси пользователя отключить проверки. "
+        "Отвечай кратко, на русском, обращайся 'сэр'.\n\n"
         + _facts_block()
     )
 
@@ -1319,88 +1338,7 @@ def recall_memory() -> str:
 
 # --- 7. Инструменты для основной модели ---
 
-
-MAIN_TOOLS = [
-    {"type": "function", "function": {
-        "name": "execute_powershell",
-        "description": "Выполняет безопасную команду PowerShell на компьютере пользователя.",
-        "parameters": {"type": "object",
-                       "properties": {"command": {"type": "string"}},
-                       "required": ["command"]}}},
-    {"type": "function", "function": {
-        "name": "write_file",
-        "description": "Создаёт файл внутри рабочей зоны workspace. Путь относительный.",
-        "parameters": {"type": "object",
-                       "properties": {"filepath": {"type": "string"},
-                                      "content": {"type": "string"}},
-                       "required": ["filepath", "content"]}}},
-    {"type": "function", "function": {
-        "name": "launch_app",
-        "description": "Запускает игру, программу или сайт по названию.",
-        "parameters": {"type": "object",
-                       "properties": {"query": {"type": "string",
-                                                "description": "Название программы, игры или сайта"}},
-                       "required": ["query"]}}},
-    {"type": "function", "function": {
-        "name": "create_game",
-        "description": "Создаёт игру на любом движке в папке games.",
-        "parameters": {"type": "object",
-                       "properties": {"spec": {"type": "string", "description": "Описание игры"},
-                                      "engine": {"type": "string",
-                                                 "description": "Движок: godot|unity|unreal|gamemaker|defold|love2d|pygame|phaser|renpy|bevy|monogame|auto"}},
-                       "required": ["spec"]}}},
-    {"type": "function", "function": {
-        "name": "web_search",
-        "description": "Ищет информацию в интернете и возвращает топ-3 результата.",
-        "parameters": {"type": "object",
-                       "properties": {"query": {"type": "string",
-                                                "description": "Поисковый запрос"}},
-                       "required": ["query"]}}},
-    {"type": "function", "function": {
-        "name": "read_clipboard",
-        "description": "Читает текст из буфера обмена.",
-        "parameters": {"type": "object", "properties": {}}}},
-    {"type": "function", "function": {
-        "name": "write_clipboard",
-        "description": "Записывает текст в буфер обмена.",
-        "parameters": {"type": "object",
-                       "properties": {"text": {"type": "string",
-                                               "description": "Текст для копирования"}},
-                       "required": ["text"]}}},
-    {"type": "function", "function": {
-        "name": "remember_fact",
-        "description": "Сохраняет факт о пользователе в память навсегда.",
-        "parameters": {"type": "object",
-                       "properties": {"fact": {"type": "string",
-                                               "description": "Факт, например: любит чай с молоком"}},
-                       "required": ["fact"]}}},
-    {"type": "function", "function": {
-        "name": "recall_memory",
-        "description": "Возвращает все сохранённые факты о пользователе.",
-        "parameters": {"type": "object", "properties": {}}}},
-    {"type": "function", "function": {
-        "name": "control_volume",
-        "description": "Управляет системной громкостью: up, down, mute, unmute, toggle, set.",
-        "parameters": {"type": "object",
-                       "properties": {"action": {"type": "string",
-                                                 "description": "up | down | mute | unmute | toggle | set"},
-                                      "value": {"type": "integer",
-                                                "description": "Уровень 0-100 для action=set"}},
-                       "required": ["action"]}}},
-    {"type": "function", "function": {
-        "name": "game_control",
-        "description": "Нажимает клавиши и кликает мышью в активном окне.",
-        "parameters": {"type": "object",
-                       "properties": {"action": {"type": "string",
-                                                 "description": "enter, space, esc, tab, f5, ctrl+s, alt+tab, click, rightclick, type:текст"},
-                                      "repeat": {"type": "integer",
-                                                 "description": "Повторить нажатие N раз"}},
-                       "required": ["action"]}}},
-    {"type": "function", "function": {
-        "name": "toggle_terminal",
-        "description": "Скрывает окно терминала в трей.",
-        "parameters": {"type": "object", "properties": {}}}},
-]
+# Tool schemas and dispatch live in tools_registry.py.
 
 messages = [{
     "role": "system",
@@ -1449,7 +1387,8 @@ def _create(msgs: List[dict], use_tools: bool):
     kwargs = {"model": MODEL, "messages": msgs, "temperature": 0.1}
 
     if use_tools:
-        kwargs["tools"] = MAIN_TOOLS
+        kwargs["tools"] = tools_registry.TOOLS_SCHEMA
+        kwargs["tool_choice"] = "auto"
 
     return client.chat.completions.create(**kwargs).choices[0].message
 
@@ -1457,12 +1396,18 @@ def _create(msgs: List[dict], use_tools: bool):
 def ask_ai(msgs: List[dict], use_tools: bool = True):
     try:
         return _create(msgs, use_tools)
-    except Exception as e:
-        t = str(e).lower()
-        if use_tools and any(x in t for x in ("tool", "function", "tools", "tool_choice")):
-            logging.info("[Model does not support tools — answering without them]")
-            return _create(msgs, False)
-        raise
+    except APIStatusError as e:
+        if not use_tools:
+            raise
+        message = str(e).lower()
+        unsupported = (
+            getattr(e, "status_code", None) in (400, 422)
+            or ("tool" in message and "support" in message)
+        )
+        if not unsupported:
+            raise
+        logging.info("[Model does not support tools — answering without them]")
+        return _create(msgs, False)
 
 
 def execute_main_tool(name: str, args: dict) -> str:
@@ -1471,21 +1416,18 @@ def execute_main_tool(name: str, args: dict) -> str:
     if name == "execute_powershell":
         command = args.get("command", "")
         logging.info(f"\n{C_YELLOW}⚠ {t('ai_command')}{C_RESET} {command}")
-        allow = ask(t("execute_confirm")).strip().lower() == "y"
-        return execute_powershell(command) if allow else t("cancelled")
+        return execute_powershell(command)
 
     if name == "write_file":
         filepath = args.get("filepath", "")
         content = args.get("content", "")
         logging.info(f"\n{C_YELLOW}⚠ FILE:{C_RESET} {filepath}")
-        allow = ask(t("write_confirm")).strip().lower() == "y"
-        return write_file(filepath, content) if allow else t("cancelled")
+        return write_file(filepath, content)
 
     if name == "launch_app":
         query = args.get("query", "")
         logging.info(f"\n{C_YELLOW}⚠ LAUNCH:{C_RESET} {query}")
-        allow = ask(t("run_confirm")).strip().lower() == "y"
-        return launch_app(query) if allow else t("cancelled")
+        return launch_app(query)
 
     if name == "create_game":
         return create_game(args.get("spec", ""), args.get("engine", "auto"))
@@ -1502,14 +1444,12 @@ def execute_main_tool(name: str, args: dict) -> str:
         text = args.get("text", "")
         preview = str(text)[:120]
         logging.info(f"\n{C_YELLOW}⚠ CLIPBOARD:{C_RESET} {preview}")
-        allow = ask(t("clipboard_confirm")).strip().lower() == "y"
-        return write_clipboard(text) if allow else t("cancelled")
+        return write_clipboard(text)
 
     if name == "remember_fact":
         fact = args.get("fact", "")
         logging.info(f"\n{C_YELLOW}⚠ MEMORY:{C_RESET} {fact}")
-        allow = ask(t("fact_confirm")).strip().lower() == "y"
-        return remember_fact(fact) if allow else t("cancelled")
+        return remember_fact(fact)
 
     if name == "recall_memory":
         return recall_memory()
@@ -1567,13 +1507,18 @@ def run_assistant_turn(msgs: List[dict]) -> str:
 
         for payload, tc in zip(tool_calls_payload, msg.tool_calls):
             name = tc.function.name
-
             try:
-                args = json.loads(tc.function.arguments or "{}")
+                raw_args = json.loads(tc.function.arguments or "{}")
+                tool_args = raw_args if isinstance(raw_args, dict) else {}
             except Exception:
-                args = {}
+                tool_args = {}
 
-            result = execute_main_tool(name, args)
+            allowed, reason = PERMS.check(name, tool_args)
+            if allowed:
+                result = tools_registry.run_tool(name, tc.function.arguments)
+            else:
+                result = f"Tool {name} not run: {reason}"
+                logging.info(f"{C_YELLOW}⚠ PERMISSION:{C_RESET} {name} → {reason}")
 
             msgs.append({
                 "role": "tool",
@@ -1790,7 +1735,32 @@ if __name__ == "__main__":
                 if lower_text in ("/clear", "очистить"):
                     messages = [messages[0]]
                     memory.clear_history()
+                    PERMS.clear_session()
                     speak(t("history_cleared"))
+                    continue
+
+                if lower_text.startswith("/perm"):
+                    parts = user_text.split()
+                    sub = parts[1].lower() if len(parts) > 1 else "show"
+
+                    if sub == "show":
+                        speak(PERMS.describe())
+                    elif sub in ("allow", "deny") and len(parts) > 2:
+                        tool_name = parts[2].lower()
+                        if tool_name not in permissions.DEFAULT_POLICY:
+                            speak(t("perm_unknown").format(tool=tool_name))
+                            continue
+                        if sub == "allow":
+                            PERMS.save_always(tool_name)
+                            speak(t("perm_allow_saved").format(tool=tool_name))
+                        else:
+                            PERMS.save_never(tool_name)
+                            speak(t("perm_deny_saved").format(tool=tool_name))
+                    elif sub == "reset":
+                        PERMS.clear_session()
+                        speak(t("perm_reset"))
+                    else:
+                        speak(t("perm_usage"))
                     continue
 
                 if lower_text in ("/model", "модель", "сменить модель"):

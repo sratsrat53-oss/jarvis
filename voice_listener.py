@@ -14,11 +14,18 @@ HAS_VOSK = local_voice.HAS_VOSK
 
 
 class WakeWordListener(threading.Thread):
-    def __init__(self, voice_queue, language="ru-RU", energy_threshold=None,
+    def __init__(self, voice_queue, language=None, energy_threshold=None,
                  pause_threshold=0.6, phrase_time_limit=8):
         super().__init__(daemon=True, name="WakeWordListener")
         self.voice_queue = voice_queue
-        self.language = language
+        requested = str(language or local_voice.JARVIS_LANG).split("-")[0].lower()
+        self.language = requested
+
+        if language and requested != local_voice.JARVIS_LANG:
+            logging.warning(
+                "WakeWordListener language %r does not match Jarvis language %r",
+                language, local_voice.JARVIS_LANG,
+            )
         self.available = HAS_SD and HAS_VOSK
         self._stop_event = threading.Event()
         self._armed = False

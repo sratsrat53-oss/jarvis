@@ -96,6 +96,11 @@ def stop_bridge() -> None:
 
 def mirror(text: str) -> None:
     """If the current turn came from Telegram, echo the reply back there."""
-    if text and _pending_reply.is_set():
-        _pending_reply.clear()
+    if not _pending_reply.is_set():
+        return
+
+    # Always clear the flag, even for an empty reply, so it cannot stay stuck.
+    _pending_reply.clear()
+
+    if text:
         dispatcher.send_telegram(text)
